@@ -192,10 +192,17 @@ def _gpg() -> str:
     return _GPG
 
 
+def _redact_gpg_fingerprint(fingerprint: str) -> str:
+    """Return a minimally identifying, non-sensitive representation for logs."""
+    if len(fingerprint) <= 8:
+        return "********"
+    return f"{'*' * (len(fingerprint) - 8)}{fingerprint[-8:]}"
+
+
 def _warn_unavailable_gpg_key(fingerprint: str, destination: str) -> None:
     get_logger().warning(
-        "GnuPG key '%s' is unavailable in the %s; continuing without it.",
-        fingerprint,
+        "GnuPG key id '%s' is unavailable in the %s; continuing without it.",
+        _redact_gpg_fingerprint(fingerprint),
         destination,
     )
 
