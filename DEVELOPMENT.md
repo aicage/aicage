@@ -22,6 +22,15 @@ advanced/power users who want to tweak or extend things.
 
 Run `scripts/lint.sh` from an active virtualenv with `requirements-dev.txt` installed.
 
+## Textual screenshots
+
+After exporting a Rich SVG screenshot of a Textual menu, remove the generated terminal-window chrome and crop it to the
+menu with:
+
+```bash
+python scripts/trim-textual-screenshot-svg.py assets/screenshots/textual/Screenshot_name.svg
+```
+
 ## Fork Setup
 
 To test this repo from a fork:
