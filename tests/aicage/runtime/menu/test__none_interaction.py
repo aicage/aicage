@@ -43,9 +43,6 @@ class ConfigureRunTests(TestCase):
                 return_value=selection,
             ) as select_mock,
             mock.patch.object(draft, "apply_selection") as apply_mock,
-            mock.patch(
-                "aicage.runtime.menu._none_interaction.apply_mount_preferences"
-            ) as mount_mock,
             mock.patch.object(draft, "persist_docker_args") as persist_docker_args_mock,
             mock.patch.object(
                 draft, "merge_shares", wraps=draft.merge_shares
@@ -61,7 +58,6 @@ class ConfigureRunTests(TestCase):
             selection_interaction.choose_extensions([]),
         )
         apply_mock.assert_called_once_with(selection)
-        mount_mock.assert_called_once()
         persist_docker_args_mock.assert_not_called()
         merge_shares_mock.assert_called_once_with()
         persist_shares_mock.assert_not_called()
@@ -90,17 +86,13 @@ class ConfigureRunTests(TestCase):
                 return_value=selection,
             ),
             mock.patch.object(draft, "apply_selection"),
-            mock.patch(
-                "aicage.runtime.menu._none_interaction.apply_mount_preferences"
-            ) as mount_mock,
         ):
             context = _build_context()
             resolved.configure_run(draft, context, "codex")
 
-        mount_mock.assert_not_called()
-        self.assertEqual({"gh": True}, draft.agent_cfg.extension_mounts)
+        self.assertEqual({}, draft.agent_cfg.extension_mounts)
 
-    def test_configure_run_applies_git_mount_defaults_for_run(self) -> None:
+    def test_configure_run_applies_cli_mount_preferences_for_run(self) -> None:
         resolved = _none_interaction._NoneInteraction(mock.Mock())
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
@@ -125,16 +117,12 @@ class ConfigureRunTests(TestCase):
             ),
             mock.patch.object(draft, "apply_selection"),
             mock.patch(
-                "aicage.runtime.menu._none_interaction.apply_git_mount_defaults"
-            ) as git_mount_mock,
-            mock.patch(
-                "aicage.runtime.menu._none_interaction.apply_mount_preferences"
-            ) as mount_mock,
+                "aicage.runtime.menu._none_interaction.apply_cli_mount_preferences"
+            ) as cli_mount_preferences_mock,
         ):
             resolved.configure_run(draft, _build_context(), "codex")
 
-        git_mount_mock.assert_called_once_with(mock.ANY, draft.agent_cfg)
-        mount_mock.assert_called_once()
+        cli_mount_preferences_mock.assert_called_once_with(draft)
 
     def test_configure_run_selects_configured_extensions_without_cli_extensions(
         self,
@@ -157,14 +145,13 @@ class ConfigureRunTests(TestCase):
                 return_value=selection,
             ) as select_mock,
             mock.patch.object(draft, "apply_selection"),
-            mock.patch("aicage.runtime.menu._none_interaction.apply_mount_preferences"),
         ):
             resolved.configure_run(draft, context, "codex")
 
         selection_interaction = select_mock.call_args.args[2]
         self.assertEqual(["gh"], selection_interaction.choose_extensions([]))
 
-    def test_configure_run_disables_git_mounts_for_git_off(self) -> None:
+    def test_configure_run_applies_cli_mount_preferences_for_git_off(self) -> None:
         resolved = _none_interaction._NoneInteraction(mock.Mock())
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
@@ -180,13 +167,12 @@ class ConfigureRunTests(TestCase):
             ),
             mock.patch.object(draft, "apply_selection"),
             mock.patch(
-                "aicage.runtime.menu._none_interaction.disable_git_mounts"
-            ) as disable_git_mounts_mock,
-            mock.patch("aicage.runtime.menu._none_interaction.apply_mount_preferences"),
+                "aicage.runtime.menu._none_interaction.apply_cli_mount_preferences"
+            ) as cli_mount_preferences_mock,
         ):
             resolved.configure_run(draft, _build_context(), "codex")
 
-        disable_git_mounts_mock.assert_called_once_with(draft.agent_cfg)
+        cli_mount_preferences_mock.assert_called_once_with(draft)
 
     def test_configure_run_applies_cli_credential_preferences(self) -> None:
         resolved = _none_interaction._NoneInteraction(mock.Mock())
@@ -213,7 +199,6 @@ class ConfigureRunTests(TestCase):
                 return_value=selection,
             ),
             mock.patch.object(draft, "apply_selection"),
-            mock.patch("aicage.runtime.menu._none_interaction.apply_mount_preferences"),
         ):
             resolved.configure_run(draft, _build_context(), "codex")
 

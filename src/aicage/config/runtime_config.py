@@ -1,4 +1,3 @@
-from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -21,6 +20,7 @@ from aicage.config.project_config import AgentConfig, _ProjectConfig
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft, _create_run_config_draft
 from aicage.registry.errors import RegistryError
+from aicage.runtime.docker_args.mount_preferences import apply_no_menu_mount_defaults
 from aicage.runtime.docker_args.resolve.resolver import resolve_docker_args
 from aicage.runtime.menu.interaction import RuntimeInteraction
 from aicage.runtime.menu.scope_change import ConfigScopeChange
@@ -67,9 +67,6 @@ def load_run_config(
         extensions=extensions,
     )
     _remove_missing_extensions(agent, context.project_cfg, context.extensions)
-    initial_effective_agent_cfg = deepcopy(
-        context.project_cfg.agents.get(agent, AgentConfig())
-    )
     result = interaction.configure_run(draft, context, agent)
     if isinstance(result, ConfigScopeChange):
         _configure_scope(
@@ -86,15 +83,11 @@ def load_run_config(
             draft,
         )
         return None
-    runtime_effective_agent_cfg = context.project_cfg.agents.get(agent, AgentConfig())
     context.project_cfg = load_effective_project_config(
         store, project_path, draft.project_cfg
     )
-    _apply_runtime_mount_preferences(
-        context.project_cfg.agents.setdefault(agent, AgentConfig()),
-        initial_effective_agent_cfg,
-        runtime_effective_agent_cfg,
-    )
+    if parsed is not None and parsed.menu == "none":
+        apply_no_menu_mount_defaults(context, agent)
     mounts, env = resolve_docker_args(context, agent, parsed)
     if parsed is None or parsed.menu != "none":
         store.save_project(project_path, draft.project_cfg)
@@ -250,23 +243,6 @@ def _save_scope_config(
         store.save_tree(directory_path, config)
     else:
         store.save_project(directory_path, config)
-
-
-def _apply_runtime_mount_preferences(
-    target: AgentConfig,
-    initial: AgentConfig,
-    runtime: AgentConfig,
-) -> None:
-    for name in ("gitconfig", "gitroot", "gnupg", "ssh", "docker"):
-        if getattr(runtime.mounts, name) != getattr(initial.mounts, name):
-            setattr(target.mounts, name, getattr(runtime.mounts, name))
-    target.extension_mounts.update(
-        {
-            name: value
-            for name, value in runtime.extension_mounts.items()
-            if initial.extension_mounts.get(name) != value
-        }
-    )
 
 
 def _require_known_agent(agent: str, agents: dict[str, AgentMetadata]) -> None:

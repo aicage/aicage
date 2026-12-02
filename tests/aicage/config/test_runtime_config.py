@@ -76,7 +76,7 @@ class RuntimeConfigTests(TestCase):
                         agents={
                             "codex": AgentConfig(
                                 docker_args="--project",
-                                mounts=_AgentMounts(ssh=False),
+                                mounts=_AgentMounts(gitconfig=False, ssh=False),
                                 shares=["project-share"],
                             )
                         },
@@ -96,7 +96,7 @@ class RuntimeConfigTests(TestCase):
                         "--global --tree --project",
                         draft.effective_agent_cfg.docker_args,
                     )
-                    self.assertTrue(draft.effective_agent_cfg.mounts.gitconfig)
+                    self.assertFalse(draft.effective_agent_cfg.mounts.gitconfig)
                     self.assertFalse(draft.effective_agent_cfg.mounts.ssh)
                     self.assertEqual(
                         ["tree-share", "project-share"],
@@ -145,6 +145,10 @@ class RuntimeConfigTests(TestCase):
                     ),
                 ):
                     run_config = load_run_config("codex", interaction)
+
+                saved_config = store.load_project(project_path)
+                self.assertFalse(saved_config.agents["codex"].mounts.gitconfig)
+                self.assertFalse(saved_config.agents["codex"].mounts.ssh)
 
         assert run_config is not None
         self.assertEqual("--global --tree --project", run_config.project_docker_args)
@@ -386,9 +390,6 @@ class RuntimeConfigTests(TestCase):
                         agent_image_ref="ref",
                     ),
                 ),
-                mock.patch(
-                    "aicage.runtime.menu._none_interaction.apply_mount_preferences"
-                ),
             ):
                 run_config = load_run_config(
                     "codex",
@@ -589,9 +590,6 @@ class RuntimeConfigTests(TestCase):
                             agent_image_ref="ref",
                         ),
                     ),
-                    mock.patch(
-                        "aicage.runtime.menu._none_interaction.apply_mount_preferences"
-                    ),
                 ):
                     load_run_config(
                         "codex",
@@ -669,9 +667,6 @@ class RuntimeConfigTests(TestCase):
                             extensions=[],
                             agent_image_ref="ref",
                         ),
-                    ),
-                    mock.patch(
-                        "aicage.runtime.menu._none_interaction.apply_mount_preferences"
                     ),
                 ):
                     load_run_config(

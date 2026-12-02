@@ -25,7 +25,7 @@ class _MountSelectionRequest:
     extension_items: list[_MountPromptItem]
 
 
-MountSelectionPrompt = Callable[[_MountSelectionRequest], list[str]]
+_MountSelectionPrompt = Callable[[_MountSelectionRequest], list[str]]
 
 
 @dataclass(frozen=True)
@@ -39,7 +39,7 @@ def resolve_mount_prompt_prefs(
     project_path: Path,
     agent_cfg: AgentConfig,
     available_extensions: dict[str, ExtensionMetadata],
-    select_mounts: MountSelectionPrompt,
+    select_mounts: _MountSelectionPrompt,
 ) -> _MountPromptPrefs | None:
     git_items = [
         _MountPromptItem(key, description)
@@ -104,22 +104,6 @@ def _extension_mount_prompt_items(
             )
         )
     return items
-
-
-def extension_mount_defaults(
-    project_path: Path,
-    agent_cfg: AgentConfig,
-    available_extensions: dict[str, ExtensionMetadata],
-) -> dict[str, bool]:
-    return {
-        item.key: True
-        for item in _extension_mount_prompt_items(
-            project_path,
-            agent_cfg.extensions,
-            agent_cfg.extension_mounts,
-            available_extensions,
-        )
-    }
 
 
 def _format_share_value(spec: ShareSpec) -> str:

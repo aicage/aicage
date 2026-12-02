@@ -57,7 +57,7 @@ class GitSupportTests(TestCase):
 
     def test_git_mount_defaults_respects_saved_choices(self) -> None:
         with mock.patch(
-            f"{_MODULE}.detected_git_mounts",
+            f"{_MODULE}._detected_git_mounts",
             return_value={MOUNT_GITCONFIG_KEY, MOUNT_GITROOT_KEY},
         ):
             self.assertEqual(
@@ -73,5 +73,5 @@ class GitSupportTests(TestCase):
             return_value=[(MOUNT_GITCONFIG_KEY, "Git config")],
         ):
             self.assertEqual(
-                {MOUNT_GITCONFIG_KEY}, git_support.detected_git_mounts(Path("/repo"))
+                {MOUNT_GITCONFIG_KEY}, git_support._detected_git_mounts(Path("/repo"))
             )

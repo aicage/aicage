@@ -81,13 +81,11 @@ def refresh_shares(
     )
     if include_host_access:
         for key in _GIT_MOUNT_KEYS:
-            container.query_one(f"#{_git_button_id(key)}", Button).label = (
-                _mount_value_label(state.git_values.get(key))
-            )
+            button = container.query_one(f"#{_git_button_id(key)}", Button)
+            button.label = _mount_value_label(state.git_values.get(key))
         for key in _CREDENTIAL_MOUNT_KEYS:
-            container.query_one(f"#{_credential_button_id(key)}", Button).label = (
-                _mount_value_label(state.credential_values.get(key))
-            )
+            button = container.query_one(f"#{_credential_button_id(key)}", Button)
+            button.label = _mount_value_label(state.credential_values.get(key))
 
 
 def merge_built_in_shares(

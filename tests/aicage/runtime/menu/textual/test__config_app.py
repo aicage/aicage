@@ -74,13 +74,13 @@ class ConfigAppTests(TestCase):
             "gitconfig",
             "Git config",
             "/test-tmp/gitconfig",
-            False,
-            False,
+            True,
+            True,
         )
 
         with (
             mock.patch(
-                "aicage.runtime.menu.textual._config_app.detected_git_mounts",
+                "aicage.runtime.docker_args.mount_preferences.git_mount_defaults",
                 return_value={"gitconfig"},
             ),
             mock.patch(
@@ -90,13 +90,13 @@ class ConfigAppTests(TestCase):
         ):
             app = _config_app.ConfigApp(draft, _build_context(), ExecutionReporter())
 
-        self.assertEqual(False, app._state.built_in_shares[0].persisted)
+        self.assertIsNone(app._state.built_in_shares[0].persisted)
         self.assertTrue(app._state.built_in_shares[0].enabled)
-        self.assertFalse(draft.agent_cfg.mounts.gitconfig)
+        self.assertTrue(draft.agent_cfg.mounts.gitconfig)
 
     def test_init_prefills_detected_git_mounts_for_global_configuration(self) -> None:
         with mock.patch(
-            "aicage.runtime.menu.textual._config_app.detected_git_mounts",
+            "aicage.runtime.docker_args.mount_preferences.git_mount_defaults",
             return_value={"gitconfig"},
         ):
             app = _build_app(scope="global", git=True)

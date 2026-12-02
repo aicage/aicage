@@ -13,7 +13,9 @@ from ..._test_support import _build_context, _build_draft
 class ShareSupportTests(TestCase):
     def test_is_inherited_mount_locks_only_enabled_mounts(self) -> None:
         self.assertTrue(_share_support._is_inherited_mount(None, True))
+        self.assertFalse(_share_support._is_inherited_mount(False, True))
         self.assertFalse(_share_support._is_inherited_mount(None, False))
+        self.assertFalse(_share_support._is_inherited_mount(True, None))
 
     def test_built_in_share_values_allows_enabling_inherited_disabled_extension(
         self,

@@ -6,6 +6,7 @@ for workflows.
 ## Ground rules
 
 - Markdown: wrap near ~120 chars.
+- Commit messages: do not hard-wrap prose at an arbitrary line length.
 - Keep [README.md](README.md) user-only.
 - Put build/process notes in [DEVELOPMENT.md](DEVELOPMENT.md).
 - KISS: default to minimal changes; avoid optional parameters/configs or extra result objects unless explicitly requested.

@@ -89,12 +89,12 @@ def git_mount_defaults(
     """
     return {
         key
-        for key in detected_git_mounts(project_path)
+        for key in _detected_git_mounts(project_path)
         if override_existing or getattr(mounts_cfg, key) is None
     }
 
 
-def detected_git_mounts(project_path: Path) -> set[str]:
+def _detected_git_mounts(project_path: Path) -> set[str]:
     return {
         key
         for key, _description in _git_support_prompt_items(
