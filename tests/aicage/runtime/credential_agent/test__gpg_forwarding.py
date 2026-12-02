@@ -180,7 +180,7 @@ class GpgForwardingTests(TestCase):
             mock.patch.object(_gpg_forwarding, "_GPG", "/usr/bin/gpg"),
             mock.patch.object(
                 _gpg_forwarding,
-                "_resolve_host_gpg_secret_key_state",
+                "_resolve_host_gpg_signing_key_state",
                 return_value=(["FIRST", "SECOND"], set()),
             ),
             mock.patch.object(
@@ -212,7 +212,7 @@ class GpgForwardingTests(TestCase):
             mock.patch.object(_gpg_forwarding, "_GPG", "/usr/bin/gpg"),
             mock.patch.object(
                 _gpg_forwarding,
-                "_resolve_host_gpg_secret_key_state",
+                "_resolve_host_gpg_signing_key_state",
                 return_value=(["FINGERPRINT"], set()),
             ),
             mock.patch.object(
@@ -223,6 +223,7 @@ class GpgForwardingTests(TestCase):
                 _gpg_forwarding._prepare_direct_gpg_keys(home, interactive=False)
 
         run_mock.assert_called_once()
+        self.assertIn("FINGERPRINT", logs.output[0])
         self.assertIn("continuing without it", logs.output[0])
 
     def test_prepare_direct_gpg_keys_uses_host_gpg_interactively(self) -> None:
@@ -231,7 +232,7 @@ class GpgForwardingTests(TestCase):
             mock.patch.object(_gpg_forwarding, "_GPG", "/usr/bin/gpg"),
             mock.patch.object(
                 _gpg_forwarding,
-                "_resolve_host_gpg_secret_key_state",
+                "_resolve_host_gpg_signing_key_state",
                 return_value=(["FINGERPRINT"], set()),
             ),
             mock.patch.object(

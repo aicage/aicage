@@ -53,7 +53,7 @@ def has_gpg_keys() -> bool:
     return private_keys.is_dir() and any(private_keys.iterdir())
 
 
-def resolve_gpg_secret_key_state() -> tuple[list[str], set[str]]:
+def resolve_gpg_signing_key_state() -> tuple[list[str], set[str]]:
     output = _capture_stdout(
         ["gpg", "--batch", "--with-colons", "--with-keygrip", "--list-secret-keys"]
     )
@@ -87,7 +87,7 @@ def _capture_stdout(command: list[str]) -> str | None:
 
 
 def _resolve_gpg_secret_key_fingerprints() -> list[str]:
-    return resolve_gpg_secret_key_state()[0]
+    return resolve_gpg_signing_key_state()[0]
 
 
 def _configured_gpg_public_files(config: Path, home: Path) -> list[Path]:

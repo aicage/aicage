@@ -19,7 +19,7 @@ from aicage.gpg import (
     resolve_gpg_public_files,
 )
 from aicage.gpg import (
-    resolve_gpg_secret_key_state as _resolve_host_gpg_secret_key_state,
+    resolve_gpg_signing_key_state as _resolve_host_gpg_signing_key_state,
 )
 from aicage.paths import container_project_path
 from aicage.runtime.run_args import BindMountSpec, MountSpec, VolumeMountSpec
@@ -113,7 +113,7 @@ def _reload_gpg_keys(
 
 def _prepare_direct_gpg_keys(gpg_home: Path, *, interactive: bool) -> None:
     """Make host keys available when possible without blocking startup."""
-    fingerprints, _keygrips = _resolve_host_gpg_secret_key_state()
+    fingerprints, _keygrips = _resolve_host_gpg_signing_key_state()
     with tempfile.TemporaryDirectory(prefix="aicage-gpg-") as directory:
         message = Path(directory) / "message"
         message.write_text("aicage GnuPG credential preparation\n", encoding="utf-8")
