@@ -140,7 +140,7 @@ class GpgTests(TestCase):
             ]
         )
 
-    def test_resolve_gpg_secret_key_state_returns_primary_fingerprints_and_keygrips(
+    def test_resolve_gpg_signing_key_state_returns_primary_fingerprints_and_keygrips(
         self,
     ) -> None:
         output = (
@@ -151,7 +151,7 @@ class GpgTests(TestCase):
             "grp:::::::::KEYGRIP_TWO:\n"
         )
         with mock.patch(f"{_MODULE}._capture_stdout", return_value=output) as capture:
-            fingerprints, keygrips = gpg.resolve_gpg_secret_key_state()
+            fingerprints, keygrips = gpg.resolve_gpg_signing_key_state()
 
         self.assertEqual(["PRIMARY"], fingerprints)
         self.assertEqual({"KEYGRIP_ONE", "KEYGRIP_TWO"}, keygrips)
@@ -165,12 +165,12 @@ class GpgTests(TestCase):
             ]
         )
 
-    def test_resolve_gpg_secret_key_state_skips_unusable_primary_keys(self) -> None:
+    def test_resolve_gpg_signing_key_state_skips_unusable_primary_keys(self) -> None:
         output = (
             "sec:e::::\n" "fpr:::::::::EXPIRED:\n" "sec:u::::\n" "fpr:::::::::USABLE:\n"
         )
         with mock.patch(f"{_MODULE}._capture_stdout", return_value=output):
-            fingerprints, _keygrips = gpg.resolve_gpg_secret_key_state()
+            fingerprints, _keygrips = gpg.resolve_gpg_signing_key_state()
 
         self.assertEqual(["USABLE"], fingerprints)
 
