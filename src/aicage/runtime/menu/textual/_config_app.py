@@ -11,6 +11,7 @@ from aicage.config.context import ConfigContext
 from aicage.config.extensions.order import canonical_extensions
 from aicage.config.overview_selection import resolve_overview_selection
 from aicage.config.project_config import (
+    MOUNT_DOCKER_KEY,
     MOUNT_GITCONFIG_KEY,
     MOUNT_GITROOT_KEY,
     MOUNT_GNUPG_KEY,
@@ -155,6 +156,8 @@ class ConfigApp(
     def on_overview_host_access_changed(
         self, message: Overview.HostAccessChanged
     ) -> None:
+        if self._inherited_agent_cfg().locks_inherited_mount(message.key):
+            return
         previous_value = getattr(self._draft.effective_agent_cfg.mounts, message.key)
         setattr(self._draft.agent_cfg.mounts, message.key, message.value)
         if message.value is not False and (
@@ -291,13 +294,7 @@ class ConfigApp(
             self._state.custom_shares,
             overview.current_host_options(
                 self._docker_socket_value_for_confirmation(),
-                self._draft.agent_cfg.mounts.docker is None
-                and self._draft.inherited_project_cfg.agents.get(self._draft.agent)
-                is not None
-                and self._draft.inherited_project_cfg.agents[
-                    self._draft.agent
-                ].mounts.docker
-                is True,
+                self._inherited_agent_cfg().locks_inherited_mount(MOUNT_DOCKER_KEY),
             ),
             self._confirm_host_access,
         )
@@ -394,15 +391,14 @@ class ConfigApp(
             ]
             + [CustomShareValue(share) for share in self._draft.agent_cfg.shares],
             docker_socket_enabled=bool(self._draft.effective_agent_cfg.mounts.docker),
-            docker_socket_inherited=(
-                self._draft.agent_cfg.mounts.docker is None
-                and self._draft.inherited_project_cfg.agents.get(self._draft.agent)
-                is not None
-                and self._draft.inherited_project_cfg.agents[
-                    self._draft.agent
-                ].mounts.docker
-                is True
+            docker_socket_inherited=self._inherited_agent_cfg().locks_inherited_mount(
+                MOUNT_DOCKER_KEY
             ),
+            locked_mounts={
+                key
+                for key in (*_GIT_MOUNT_KEYS, *_CREDENTIAL_MOUNT_KEYS)
+                if self._inherited_agent_cfg().locks_inherited_mount(key)
+            },
             git_values=(
                 self._effective_git_values() if self._uses_host_access_screen() else {}
             ),
@@ -507,15 +503,22 @@ class ConfigApp(
             key
             for key in _GIT_MOUNT_KEYS
             if getattr(self._draft.agent_cfg.mounts, key) is None
+            and not self._inherited_agent_cfg().locks_inherited_mount(key)
         )
         self._draft.pending_credential_mounts.update(
             key
             for key in _CREDENTIAL_MOUNT_KEYS
             if getattr(self._draft.agent_cfg.mounts, key) is None
+            and not self._inherited_agent_cfg().locks_inherited_mount(key)
         )
 
     def _uses_host_access_screen(self) -> bool:
         return self._draft.scope in {"global", "tree"}
+
+    def _inherited_agent_cfg(self) -> AgentConfig:
+        return self._draft.inherited_project_cfg.agents.get(
+            self._draft.agent, AgentConfig()
+        )
 
     def _pending_mounts(self, source: BuiltInShareSource) -> set[str]:
         return (

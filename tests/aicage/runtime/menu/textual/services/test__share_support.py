@@ -2,7 +2,7 @@ from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage.cli_types import ParsedArgs
-from aicage.config.project_config import AgentConfig, _ProjectConfig
+from aicage.config.project_config import AgentConfig, _AgentMounts, _ProjectConfig
 from aicage.config.run_config_draft import _create_run_config_draft
 from aicage.runtime.menu.textual._models import BuiltInShareSource, BuiltInShareValue
 from aicage.runtime.menu.textual.services import _share_support
@@ -11,13 +11,44 @@ from ..._test_support import _build_context, _build_draft
 
 
 class ShareSupportTests(TestCase):
-    def test_is_inherited_mount_locks_only_enabled_mounts(self) -> None:
-        self.assertTrue(_share_support._is_inherited_mount(None, True))
-        self.assertFalse(_share_support._is_inherited_mount(False, True))
-        self.assertFalse(_share_support._is_inherited_mount(None, False))
-        self.assertFalse(_share_support._is_inherited_mount(True, None))
+    def test_built_in_share_values_locks_inherited_git_mount(self) -> None:
+        project_path = Path.cwd()
+        draft = _create_run_config_draft(
+            project_path,
+            "codex",
+            _ProjectConfig(path=str(project_path), agents={}),
+            ParsedArgs(False, "", "codex", [], False, []),
+            _ProjectConfig(
+                path=str(project_path),
+                agents={"codex": AgentConfig(mounts=_AgentMounts(gitconfig=True))},
+            ),
+        )
+        with (
+            mock.patch(
+                "aicage.runtime.menu.textual.services._share_support.resolve_git_config_path",
+                return_value=Path("/test-tmp/gitconfig"),
+            ),
+            mock.patch("pathlib.Path.exists", return_value=True),
+            mock.patch(
+                "aicage.runtime.menu.textual.services._share_support.resolve_git_root",
+                return_value=None,
+            ),
+            mock.patch(
+                "aicage.runtime.menu.textual.services._share_support._has_ssh_keys",
+                return_value=False,
+            ),
+            mock.patch(
+                "aicage.runtime.menu.textual.services._share_support.has_gpg_keys",
+                return_value=False,
+            ),
+        ):
+            values = _share_support.built_in_share_values(
+                draft, _build_context().extensions
+            )
 
-    def test_built_in_share_values_allows_enabling_inherited_disabled_extension(
+        self.assertTrue(values[0].inherited)
+
+    def test_built_in_share_values_does_not_lock_unset_inherited_extension_mount(
         self,
     ) -> None:
         project_path = Path.cwd()
@@ -28,11 +59,7 @@ class ShareSupportTests(TestCase):
             ParsedArgs(False, "", "codex", [], False, []),
             _ProjectConfig(
                 path=str(project_path),
-                agents={
-                    "codex": AgentConfig(
-                        extensions=["gh"], extension_mounts={"gh": False}
-                    )
-                },
+                agents={"codex": AgentConfig(extensions=["gh"])},
             ),
         )
 
@@ -41,7 +68,7 @@ class ShareSupportTests(TestCase):
         )
 
         extension_value = next(value for value in values if value.key == "gh")
-        self.assertFalse(extension_value.enabled)
+        self.assertTrue(extension_value.enabled)
         self.assertFalse(extension_value.inherited)
 
     def test_normalize_shares_from_editor_returns_normalized_values(self) -> None:

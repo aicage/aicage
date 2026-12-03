@@ -38,6 +38,7 @@ class _MountSection:
     button_id: Callable[[str], str]
     label: Callable[[str], str]
     section_id: str
+    locked_keys: set[str]
 
 
 def share_widgets(
@@ -166,6 +167,7 @@ def _host_access_widgets(state: OverviewState) -> list[VerticalGroup]:
                 _git_button_id,
                 git_support_config_label,
                 "git_support",
+                state.locked_mounts,
             )
         ),
         _mount_widgets(
@@ -176,6 +178,7 @@ def _host_access_widgets(state: OverviewState) -> list[VerticalGroup]:
                 _credential_button_id,
                 credential_config_label,
                 "credentials",
+                state.locked_mounts,
             )
         ),
     ]
@@ -191,6 +194,7 @@ def _mount_widgets(section: _MountSection) -> VerticalGroup:
                         _mount_value_label(section.values.get(key)),
                         id=section.button_id(key),
                         classes="host_access_control",
+                        disabled=key in section.locked_keys,
                     ),
                     Static(section.label(key), classes="host_access_label"),
                     classes="host_access_row",

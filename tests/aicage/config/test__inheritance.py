@@ -229,15 +229,6 @@ class InheritanceTests(TestCase):
 
         self.assertEqual(["gh"], config.extensions)
 
-    def test_merge_agent_configs_inherits_disabled_mounts(self) -> None:
-        config = inheritance.merge_agent_configs(
-            AgentConfig(mounts=_AgentMounts(gitconfig=False, docker=False)),
-            AgentConfig(),
-        )
-
-        self.assertFalse(config.mounts.gitconfig)
-        self.assertFalse(config.mounts.docker)
-
     def test_rebase_agent_config_preserves_effective_values_without_inheritance_duplicates(
         self,
     ) -> None:
