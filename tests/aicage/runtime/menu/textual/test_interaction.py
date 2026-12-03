@@ -145,7 +145,7 @@ class EditDraftWithTextualAppTests(TestCase):
         self.assertEqual("repo:ubuntu", result.selection.image_ref)
         self.assertEqual("--new", result.project_docker_args)
         self.assertEqual("--new", draft.agent_cfg.docker_args)
-        self.assertEqual([str((Path.cwd() / "logs").resolve())], draft.agent_cfg.shares)
+        self.assertEqual([], draft.agent_cfg.shares)
         self.assertTrue(draft.agent_cfg.mounts.docker)
         self.assertEqual("", parsed.docker_args)
         self.assertEqual([], parsed.shares)

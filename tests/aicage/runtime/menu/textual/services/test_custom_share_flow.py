@@ -43,3 +43,16 @@ class CustomShareFlowTests(TestCase):
             [CustomShareValue(str(Path("/test-tmp/cache").resolve()))],
             state.custom_shares,
         )
+
+    def test_add_custom_share_rejects_existing_host_with_different_access_mode(
+        self,
+    ) -> None:
+        state = OverviewState(None, [], [CustomShareValue("/test-tmp/logs")], False)
+        draft = _build_draft(
+            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [])
+        )
+
+        added = custom_share_flow.add_custom_share(state, draft, "/test-tmp/logs:ro")
+
+        self.assertFalse(added)
+        self.assertEqual([CustomShareValue("/test-tmp/logs")], state.custom_shares)

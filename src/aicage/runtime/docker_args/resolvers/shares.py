@@ -18,8 +18,6 @@ def resolve(
     agent_cfg: AgentConfig = context.project_cfg.agents.setdefault(agent, AgentConfig())
     extension_shares = _approved_extension_shares(agent_cfg, context.extensions)
     share_values = list(agent_cfg.shares)
-    if parsed is not None and parsed.shares:
-        share_values = list(parsed.shares)
     if not share_values and not extension_shares:
         return ResolvedArgs()
     share_mounts: list[ShareSpec] = resolve_share_specs(

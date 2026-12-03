@@ -14,19 +14,7 @@ def resolve_share_specs(
     raw_shares: list[str],
     cwd: Path,
 ) -> list[ShareSpec]:
-    share_mounts: list[ShareSpec] = []
-    if not raw_shares:
-        return share_mounts
-    mounted_hosts: set[Path] = set()
-    for raw in raw_shares:
-        share = _parse_share(raw, cwd)
-        if share.host_path in mounted_hosts:
-            continue
-        mounted_hosts.add(share.host_path)
-        share_mounts.append(
-            ShareSpec(host_path=share.host_path, read_only=share.read_only)
-        )
-    return share_mounts
+    return _normalize_share_specs(raw_shares, cwd)
 
 
 def merge_share_values(
@@ -53,6 +41,18 @@ def merge_share_values(
             continue
         merged.append(_format_share_value(spec))
     return merged, new_shares
+
+
+def deduplicate_share_values(raw_shares: list[str], cwd: Path) -> list[str]:
+    seen: set[Path] = set()
+    values: list[str] = []
+    for raw in raw_shares:
+        spec = _parse_share(raw, cwd)
+        if spec.host_path in seen:
+            continue
+        seen.add(spec.host_path)
+        values.append(raw)
+    return values
 
 
 def _parse_share(raw: str, cwd: Path) -> ShareSpec:

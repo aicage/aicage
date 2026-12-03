@@ -612,10 +612,8 @@ class RuntimeConfigTests(TestCase):
 
                 updated_cfg = store.load_project(project_path)
 
-        expected_data = str(project_path / "data")
-        expected_logs = f"{project_path / 'logs'}:ro"
         self.assertEqual([], updated_cfg.agents["codex"].shares)
-        self.assertEqual([expected_data, expected_logs], parsed.shares)
+        self.assertEqual(["data", "logs:ro"], parsed.shares)
 
     def test_load_run_config_merges_share_mounts_without_persisting_for_none_menu(
         self,
@@ -682,7 +680,7 @@ class RuntimeConfigTests(TestCase):
                         ),
                     ),
                 ):
-                    load_run_config(
+                    run_config = load_run_config(
                         "codex",
                         create_runtime_interaction("none"),
                         parsed,
@@ -693,8 +691,11 @@ class RuntimeConfigTests(TestCase):
         expected_shared = str(project_path / "shared")
         expected_new = str(project_path / "new")
         expected_existing = str(project_path / "existing")
+        self.assertEqual(["shared", "new"], parsed.shares)
+        assert run_config is not None
         self.assertEqual(
-            [expected_shared, expected_new, expected_existing], parsed.shares
+            [expected_shared, expected_new],
+            run_config.context.project_cfg.agents["codex"].shares,
         )
         self.assertEqual(
             [expected_existing, f"{expected_shared}:ro"],

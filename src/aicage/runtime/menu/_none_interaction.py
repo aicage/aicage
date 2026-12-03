@@ -35,6 +35,7 @@ class _NoneInteraction:
             else context.project_cfg.agents.setdefault(agent, AgentConfig())
         )
         draft.apply_cli_extensions(extension_config)
+        draft.apply_cli_shares(extension_config)
         if isinstance(draft.parsed, ConfigUpdateArgs):
             context.project_cfg.agents[agent] = draft.effective_agent_cfg
         selected_extensions = list(context.project_cfg.agents[agent].extensions)
@@ -44,7 +45,6 @@ class _NoneInteraction:
             _NonInteractiveSelectionInteraction(selected_extensions),
         )
         draft.apply_selection(selection)
-        draft.merge_shares()
         if isinstance(draft.parsed, ConfigUpdateArgs):
             apply_no_menu_cli_mount_preferences(draft, context)
         return ConfigSelectionResult(

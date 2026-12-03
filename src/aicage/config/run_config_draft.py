@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from aicage.cli_types import ParsedArgs
-from aicage.config._inheritance import merge_agent_configs
+from aicage.config._inheritance import merge_project_configs
 from aicage.config.project_config import AgentConfig, _ProjectConfig
 from aicage.registry.image_selection.models import ImageSelection
 from aicage.runtime.mounts.shares import merge_share_values
@@ -33,9 +33,9 @@ class RunConfigDraft:
 
     @property
     def effective_agent_cfg(self) -> AgentConfig:
-        return merge_agent_configs(
-            self.inherited_project_cfg.agents.get(self.agent), self.agent_cfg
-        )
+        return merge_project_configs(
+            [self.inherited_project_cfg, self.project_cfg], self.project_path
+        ).agents.setdefault(self.agent, AgentConfig())
 
     def apply_selection(self, selection: ImageSelection) -> None:
         if self.agent_cfg.base is None:
@@ -48,22 +48,6 @@ class RunConfigDraft:
             return
         self.agent_cfg.docker_args = self.parsed.docker_args
 
-    def merge_shares(self) -> list[str]:
-        if self.parsed is None:
-            return []
-        merged_shares, new_shares = merge_share_values(
-            self.parsed.shares,
-            self.effective_agent_cfg.shares,
-            self.project_path,
-        )
-        self.parsed.shares = merged_shares
-        return new_shares
-
-    def persist_shares(self, new_shares: list[str]) -> None:
-        if not new_shares:
-            return
-        self.agent_cfg.shares = [*self.agent_cfg.shares, *new_shares]
-
     def prefill_for_overview(self) -> None:
         if self.parsed is None:
             return
@@ -72,18 +56,19 @@ class RunConfigDraft:
             self.agent_cfg.docker_args = self.parsed.docker_args
         if self.parsed.docker_socket:
             self.agent_cfg.mounts.docker = True
-        if self.parsed.shares:
-            self.agent_cfg.shares = merge_share_values(
-                self.parsed.shares,
-                self.agent_cfg.shares,
-                self.project_path,
-            )[0]
 
     def apply_cli_extensions(self, agent_cfg: AgentConfig) -> None:
         if self.parsed is None or not self.parsed.extensions:
             return
         agent_cfg.extensions = list(self.parsed.extensions)
         self._reset_extension_image(agent_cfg)
+
+    def apply_cli_shares(self, agent_cfg: AgentConfig) -> None:
+        if self.parsed is None or not self.parsed.shares:
+            return
+        agent_cfg.shares = merge_share_values(
+            self.parsed.shares, [], self.project_path
+        )[0]
 
     def apply_cli_base(self) -> None:
         if self.parsed is None or self.parsed.base is None:
@@ -127,9 +112,9 @@ def _create_run_config_draft(
     inherited_project_cfg: _ProjectConfig | None = None,
 ) -> RunConfigDraft:
     inherited_cfg = inherited_project_cfg or _ProjectConfig(path=project_cfg.path)
-    initial_agent_cfg = merge_agent_configs(
-        inherited_cfg.agents.get(agent), project_cfg.agents.get(agent, AgentConfig())
-    )
+    initial_agent_cfg = merge_project_configs(
+        [inherited_cfg, project_cfg], project_path
+    ).agents.get(agent, AgentConfig())
     return RunConfigDraft(
         project_path=project_path,
         agent=agent,

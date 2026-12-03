@@ -139,6 +139,21 @@ class InheritanceTests(TestCase):
         self.assertFalse(config.agents["codex"].mounts.gitconfig)
         self.assertTrue(config.agents["codex"].mounts.ssh)
 
+    def test_merge_project_configs_keeps_inherited_share_access_mode(self) -> None:
+        config = inheritance.merge_project_configs(
+            [
+                _ProjectConfig(
+                    path="/", agents={"codex": AgentConfig(shares=["data:ro"])}
+                ),
+                _ProjectConfig(
+                    path="/project", agents={"codex": AgentConfig(shares=["data"])}
+                ),
+            ],
+            Path("/project"),
+        )
+
+        self.assertEqual(["data:ro"], config.agents["codex"].shares)
+
     def test_load_effective_project_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             with (
@@ -214,20 +229,6 @@ class InheritanceTests(TestCase):
         self.assertEqual("--global --local", agent_config.docker_args)
         self.assertEqual(["global", "local"], agent_config.extensions)
         self.assertFalse(agent_config.mounts.gitconfig)
-
-    def test_merge_agent_configs(self) -> None:
-        config = inheritance.merge_agent_configs(
-            AgentConfig(shares=["global"]), AgentConfig(shares=["local"])
-        )
-
-        self.assertEqual(["global", "local"], config.shares)
-
-    def test_merge_agent_configs_deduplicates_extensions(self) -> None:
-        config = inheritance.merge_agent_configs(
-            AgentConfig(extensions=["gh"]), AgentConfig(extensions=["gh"])
-        )
-
-        self.assertEqual(["gh"], config.extensions)
 
     def test_rebase_agent_config_preserves_effective_values_without_inheritance_duplicates(
         self,
