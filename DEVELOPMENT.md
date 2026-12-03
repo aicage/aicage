@@ -11,6 +11,7 @@ advanced/power users who want to tweak or extend things.
 - `tests/`: Python tests for the CLI.
 - `scripts/`: helper scripts.
 - `doc/`: task notes for AI agents.
+- [Configuration inheritance](doc/config-inheritance.md): contract for inherited agent options.
 
 ## Related projects (build docker images)
 
