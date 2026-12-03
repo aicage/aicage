@@ -21,9 +21,7 @@ def resolve(
 ) -> ResolvedArgs:
     agent_cfg: AgentConfig = context.project_cfg.agents[agent]
     mounts_cfg = agent_cfg.mounts
-    cli_docker_socket = parsed.docker_socket if parsed else False
-    docker_socket_enabled = cli_docker_socket or bool(mounts_cfg.docker)
-    if not docker_socket_enabled:
+    if not mounts_cfg.docker:
         return ResolvedArgs()
 
     if os.name == "nt":

@@ -37,6 +37,7 @@ class _NoneInteraction:
         draft.apply_cli_extensions(extension_config)
         draft.apply_cli_shares(extension_config)
         if isinstance(draft.parsed, ConfigUpdateArgs):
+            draft.persist_docker_args()
             context.project_cfg.agents[agent] = draft.effective_agent_cfg
         selected_extensions = list(context.project_cfg.agents[agent].extensions)
         selection = select_agent_image(

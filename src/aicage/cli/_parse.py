@@ -36,6 +36,7 @@ _VERSION_SHORT_OPTION = "-v"
 _VERSION_OPTION = "--version"
 _OPTIONS_WITH_VALUES: set[str] = {
     _MENU_OPTION,
+    _DOCKER_OPTION,
     _BASE_OPTION,
     _SHARE_OPTION,
     _EXTENSION_OPTION,
@@ -43,7 +44,7 @@ _OPTIONS_WITH_VALUES: set[str] = {
     _SSH_OPTION,
     _GPG_OPTION,
 }
-_TOGGLE_OPTIONS = {_GIT_OPTION, _SSH_OPTION, _GPG_OPTION}
+_TOGGLE_OPTIONS: set[str] = {_DOCKER_OPTION, _GIT_OPTION, _SSH_OPTION, _GPG_OPTION}
 _ConfigAction = Literal["info", "remove", "global", "tree"]
 
 _CONFIG_ACTION_ALIASES: dict[str, _ConfigAction] = {
@@ -70,7 +71,7 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
     )
     parser.add_argument(
         _DOCKER_OPTION,
-        action="store_true",
+        choices=["on", "off"],
         help="Mount the host Docker socket into the container.",
     )
     parser.add_argument(
@@ -136,6 +137,7 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
 
     option_argv, agent_argv = _split_before_agent_args(pre_argv, post_argv)
     opts, remaining = parser.parse_known_args(option_argv)
+    opts.docker = _toggle_value(opts.docker)
     opts.git = _toggle_value(opts.git)
     opts.ssh = _toggle_value(opts.ssh)
     opts.gpg = _toggle_value(opts.gpg)
@@ -151,10 +153,10 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
         usage: str = (
             "Usage:\n"
             "  aicage <agent>\n"
-            "  aicage [--menu <mode>] [--dry-run] [--docker] [--acp-wsl] [--base <id>] "
+            "  aicage [--menu <mode>] [--dry-run] [--docker [on|off]] [--acp-wsl] [--base <id>] "
             "[--git [on|off]] [--ssh [on|off]] [--gpg [on|off]] "
             "[--share <path>]... [--extension <id>]... <agent> [<agent-args>]\n"
-            "  aicage [--menu <mode>] [--dry-run] [--docker] [--acp-wsl] [--base <id>] "
+            "  aicage [--menu <mode>] [--dry-run] [--docker [on|off]] [--acp-wsl] [--base <id>] "
             "[--git [on|off]] [--ssh [on|off]] [--gpg [on|off]] "
             "[--share <path>]... [--extension <id>]... <docker-args> -- <agent>"
             " [<agent-args>]\n"
@@ -170,7 +172,7 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
             "Arguments:\n"
             "  --dry-run            Print the generated docker run command and exit.\n"
             "  --menu <mode>        Choose menu mode: ui or none.\n"
-            "  --docker             Mount /run/docker.sock into the container.\n"
+            "  --docker [on|off]    Enable or disable the Docker socket; --docker means on.\n"
             "  --acp-wsl            Translate ACP paths between Windows and WSL.\n"
             "  --base <id>          Select the agent base image.\n"
             "  --git [on|off]       Enable or disable Git configuration and repository mounts (default: on).\n"

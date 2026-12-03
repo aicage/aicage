@@ -11,7 +11,7 @@ class ParsedArgs:
     docker_args: str
     agent: str
     agent_args: list[str]
-    docker_socket: bool
+    docker_socket: bool | None
     shares: list[str]
     menu: MenuMode = "ui"
     extensions: list[str] = field(default_factory=list)

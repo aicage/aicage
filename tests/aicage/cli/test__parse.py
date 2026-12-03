@@ -24,6 +24,10 @@ def _parse_run(argv: Sequence[str]) -> ParsedArgs:
 
 
 class ParseCliTests(TestCase):
+    def test_parse_cli_docker_toggle(self) -> None:
+        self.assertTrue(_parse_run(["--docker", "codex"]).docker_socket)
+        self.assertFalse(_parse_run(["--docker", "off", "codex"]).docker_socket)
+
     def test_parse_cli_with_docker_args(self) -> None:
         with self.assertRaises(CliError) as ctx:
             parse_cli(["--dry-run", "--network=host", "codex", "--foo"])

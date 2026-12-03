@@ -70,7 +70,7 @@ class ConfigureRunTests(TestCase):
             AgentConfig(base="ubuntu", extensions=["gh"]),
             ConfigUpdateArgs(
                 False,
-                "",
+                "--cli",
                 "codex",
                 [],
                 False,
@@ -96,6 +96,7 @@ class ConfigureRunTests(TestCase):
         self.assertEqual(["gcloud"], draft.agent_cfg.extensions)
         self.assertEqual(["gcloud"], context.project_cfg.agents["codex"].extensions)
         self.assertEqual({}, draft.agent_cfg.extension_mounts)
+        self.assertEqual("--cli", draft.agent_cfg.docker_args)
 
     def test_configure_run_does_not_apply_cli_mount_preferences_for_run(self) -> None:
         resolved = _none_interaction._NoneInteraction(mock.Mock())
