@@ -358,6 +358,7 @@ class RuntimeConfigTests(TestCase):
                 docker_socket=False,
                 shares=[],
                 menu="none",
+                git=False,
             )
             with (
                 mock.patch(
@@ -401,6 +402,12 @@ class RuntimeConfigTests(TestCase):
 
         assert run_config is not None
         self.assertEqual("--existing", run_config.project_docker_args)
+        self.assertFalse(
+            run_config.context.project_cfg.agents["codex"].mounts.gitconfig
+        )
+        self.assertFalse(run_config.context.project_cfg.agents["codex"].mounts.gitroot)
+        self.assertIsNone(updated_cfg.agents["codex"].mounts.gitconfig)
+        self.assertIsNone(updated_cfg.agents["codex"].mounts.gitroot)
         self.assertEqual("--existing", updated_cfg.agents["codex"].docker_args)
 
     def test_load_run_config_defaults_base_when_missing(self) -> None:

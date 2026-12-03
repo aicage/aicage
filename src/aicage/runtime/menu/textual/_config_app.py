@@ -19,7 +19,6 @@ from aicage.config.project_config import (
 )
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.registry.image_selection.interaction import ExtensionChoiceOption
-from aicage.runtime.docker_args.mount_preferences import apply_cli_mount_preferences
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu.scope_change import ConfigScopeChange
 
@@ -77,13 +76,6 @@ class ConfigApp(
         self._draft = draft
         self._config_context = context
         self._reporter = reporter
-        apply_cli_mount_preferences(self._draft)
-        self._draft.pending_git_mounts.update(
-            key
-            for key in _GIT_MOUNT_KEYS
-            if self._draft.parsed is not None and self._draft.parsed.git is True
-            if getattr(self._draft.agent_cfg.mounts, key) is True
-        )
         self._mark_new_config_auto_mounts_pending()
         self._state = self._initial_state()
 
