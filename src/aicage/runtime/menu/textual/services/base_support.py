@@ -26,7 +26,7 @@ def base_metadata_for_draft(
 
 
 def ensure_base_default(draft: RunConfigDraft, context: ConfigContext) -> None:
-    if draft.agent_cfg.base:
+    if draft.effective_agent_cfg.base:
         return
     draft.agent_cfg.base = resolve_default_base(_base_options_for_draft(draft, context))
 
