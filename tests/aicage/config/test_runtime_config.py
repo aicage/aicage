@@ -344,6 +344,7 @@ class RuntimeConfigTests(TestCase):
             project_cfg.agents["codex"] = AgentConfig(
                 base="ubuntu",
                 docker_args="--existing",
+                extensions=["stored"],
             )
             store.save_project(project_path, project_cfg)
 
@@ -359,6 +360,7 @@ class RuntimeConfigTests(TestCase):
                 shares=[],
                 menu="none",
                 git=False,
+                extensions=["cli"],
             )
             with (
                 mock.patch(
@@ -406,9 +408,13 @@ class RuntimeConfigTests(TestCase):
             run_config.context.project_cfg.agents["codex"].mounts.gitconfig
         )
         self.assertFalse(run_config.context.project_cfg.agents["codex"].mounts.gitroot)
+        self.assertEqual(
+            ["cli"], run_config.context.project_cfg.agents["codex"].extensions
+        )
         self.assertIsNone(updated_cfg.agents["codex"].mounts.gitconfig)
         self.assertIsNone(updated_cfg.agents["codex"].mounts.gitroot)
         self.assertEqual("--existing", updated_cfg.agents["codex"].docker_args)
+        self.assertEqual(["stored"], updated_cfg.agents["codex"].extensions)
 
     def test_load_run_config_defaults_base_when_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:

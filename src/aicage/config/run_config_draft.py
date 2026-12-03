@@ -78,13 +78,12 @@ class RunConfigDraft:
                 self.agent_cfg.shares,
                 self.project_path,
             )[0]
-        self.apply_cli_extensions()
 
-    def apply_cli_extensions(self) -> None:
+    def apply_cli_extensions(self, agent_cfg: AgentConfig) -> None:
         if self.parsed is None or not self.parsed.extensions:
             return
-        self.agent_cfg.extensions = list(self.parsed.extensions)
-        self.reset_extension_image()
+        agent_cfg.extensions = list(self.parsed.extensions)
+        self._reset_extension_image(agent_cfg)
 
     def apply_cli_base(self) -> None:
         if self.parsed is None or self.parsed.base is None:
@@ -109,11 +108,14 @@ class RunConfigDraft:
         )
 
     def reset_extension_image(self) -> None:
-        self.agent_cfg.image_ref = None
-        self.agent_cfg.extension_mounts = {
+        self._reset_extension_image(self.agent_cfg)
+
+    def _reset_extension_image(self, agent_cfg: AgentConfig) -> None:
+        agent_cfg.image_ref = None
+        agent_cfg.extension_mounts = {
             key: value
-            for key, value in self.agent_cfg.extension_mounts.items()
-            if key in self.agent_cfg.extensions
+            for key, value in agent_cfg.extension_mounts.items()
+            if key in agent_cfg.extensions
         }
 
 

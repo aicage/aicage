@@ -134,7 +134,7 @@ class RunConfigDraftTests(TestCase):
             draft.agent_cfg.shares,
         )
 
-    def test_prefill_for_overview_applies_cli_values(self) -> None:
+    def test_prefill_for_overview_applies_cli_values_except_extensions(self) -> None:
         draft = _build_draft(
             AgentConfig(
                 docker_args="--existing",
@@ -160,8 +160,8 @@ class RunConfigDraftTests(TestCase):
             draft.agent_cfg.shares,
         )
         self.assertTrue(draft.agent_cfg.mounts.docker)
-        self.assertEqual(["one", "two"], draft.agent_cfg.extensions)
-        self.assertIsNone(draft.agent_cfg.image_ref)
+        self.assertEqual(["existing"], draft.agent_cfg.extensions)
+        self.assertEqual("aicage:existing", draft.agent_cfg.image_ref)
 
     def test_apply_cli_extensions_replaces_extensions_and_resets_image(self) -> None:
         draft = _build_draft(
@@ -173,11 +173,18 @@ class RunConfigDraftTests(TestCase):
             extensions=["one", "two"],
         )
 
-        draft.apply_cli_extensions()
+        target = AgentConfig(
+            extensions=["existing"],
+            image_ref="aicage:existing",
+            extension_mounts={"existing": True},
+        )
 
-        self.assertEqual(["one", "two"], draft.agent_cfg.extensions)
-        self.assertIsNone(draft.agent_cfg.image_ref)
-        self.assertEqual({}, draft.agent_cfg.extension_mounts)
+        draft.apply_cli_extensions(target)
+
+        self.assertEqual(["one", "two"], target.extensions)
+        self.assertIsNone(target.image_ref)
+        self.assertEqual({}, target.extension_mounts)
+        self.assertEqual(["existing"], draft.agent_cfg.extensions)
 
     def test_apply_cli_base_replaces_base_and_resets_extension_image(self) -> None:
         draft = _build_draft(

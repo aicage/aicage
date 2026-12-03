@@ -2,6 +2,7 @@ from collections.abc import Callable
 
 from aicage.cli_types import ConfigUpdateArgs
 from aicage.config.context import ConfigContext
+from aicage.config.project_config import AgentConfig
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.registry.ensure_image import ensure_image
@@ -28,17 +29,15 @@ class _NoneInteraction:
         agent: str,
     ) -> ConfigSelectionResult:
         draft.apply_cli_base()
-        draft.apply_cli_extensions()
-        configured_extensions = context.project_cfg.agents.get(agent)
-        selected_extensions = (
-            draft.parsed.extensions
-            if draft.parsed is not None and draft.parsed.extensions
-            else (
-                list(configured_extensions.extensions)
-                if configured_extensions is not None
-                else []
-            )
+        extension_config = (
+            draft.agent_cfg
+            if isinstance(draft.parsed, ConfigUpdateArgs)
+            else context.project_cfg.agents.setdefault(agent, AgentConfig())
         )
+        draft.apply_cli_extensions(extension_config)
+        if isinstance(draft.parsed, ConfigUpdateArgs):
+            context.project_cfg.agents[agent] = draft.effective_agent_cfg
+        selected_extensions = list(context.project_cfg.agents[agent].extensions)
         selection = select_agent_image(
             agent,
             context,
