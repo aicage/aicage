@@ -197,7 +197,14 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
 
     if opts.config is not None:
         config_tokens: list[str] = opts.config
-        return _parse_config_command(config_tokens, opts, remaining, post_argv)
+        parsed_config = _parse_config_command(config_tokens, opts, remaining, post_argv)
+        if (
+            isinstance(parsed_config, ConfigUpdateArgs)
+            and not sys.stdin.isatty()
+            and _MENU_OPTION not in option_argv
+        ):
+            parsed_config.menu = "none"
+        return parsed_config
 
     docker_args, agent, agent_args = _parse_agent_section(remaining, post_argv)
 

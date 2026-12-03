@@ -1,6 +1,5 @@
 from collections.abc import Callable
 
-from aicage.cli_types import ConfigUpdateArgs
 from aicage.config.context import ConfigContext
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft
@@ -12,14 +11,8 @@ from aicage.registry.image_selection.interaction import (
 from aicage.registry.image_selection.selection import select_agent_image
 from aicage.reporting import OperationReporter
 from aicage.runtime.docker_args.mount_preferences import (
-    apply_cli_credential_mount_preferences,
-    apply_credential_mount_defaults,
-    apply_extension_mount_defaults,
-    apply_git_mount_defaults,
-    apply_mount_preferences,
-    disable_git_mounts,
+    apply_cli_mount_preferences,
 )
-from aicage.runtime.docker_args.support.mount_prompt import select_all_mounts
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 
 
@@ -52,25 +45,7 @@ class _NoneInteraction:
         )
         draft.apply_selection(selection)
         draft.merge_shares()
-        if draft.parsed is not None and draft.parsed.git is not None:
-            if draft.parsed.git:
-                apply_git_mount_defaults(context, draft.agent_cfg)
-            else:
-                disable_git_mounts(draft.agent_cfg)
-        apply_cli_credential_mount_preferences(draft.agent_cfg, draft.parsed)
-        apply_credential_mount_defaults(draft.agent_cfg)
-        if isinstance(draft.parsed, ConfigUpdateArgs):
-            apply_extension_mount_defaults(context, draft.agent_cfg)
-        else:
-            apply_mount_preferences(
-                context,
-                agent,
-                draft.parsed,
-                select_all_mounts,
-                _always_confirm,
-            )
-        if isinstance(draft.parsed, ConfigUpdateArgs):
-            context.project_cfg.agents[agent] = draft.effective_agent_cfg
+        apply_cli_mount_preferences(draft)
         return ConfigSelectionResult(
             selection=selection,
             project_docker_args=draft.existing_project_docker_args,
@@ -116,8 +91,3 @@ class _NonInteractiveSelectionInteraction:
     ) -> list[str]:
         del options
         return list(self._extensions)
-
-
-def _always_confirm(*args: object) -> bool:
-    del args
-    return True

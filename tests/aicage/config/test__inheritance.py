@@ -113,6 +113,32 @@ class InheritanceTests(TestCase):
             agent_config.shares,
         )
 
+    def test_merge_project_configs_allows_local_mount_overrides(self) -> None:
+        config = inheritance.merge_project_configs(
+            [
+                _ProjectConfig(
+                    path="/",
+                    agents={
+                        "codex": AgentConfig(
+                            mounts=_AgentMounts(gitconfig=True, ssh=False)
+                        )
+                    },
+                ),
+                _ProjectConfig(
+                    path="/project",
+                    agents={
+                        "codex": AgentConfig(
+                            mounts=_AgentMounts(gitconfig=False, ssh=True)
+                        )
+                    },
+                ),
+            ],
+            Path("/project"),
+        )
+
+        self.assertFalse(config.agents["codex"].mounts.gitconfig)
+        self.assertTrue(config.agents["codex"].mounts.ssh)
+
     def test_load_effective_project_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             with (
@@ -241,3 +267,12 @@ class InheritanceTests(TestCase):
         self.assertIsNone(config.mounts.gitconfig)
         self.assertFalse(config.mounts.ssh)
         self.assertEqual({"gcloud": True}, config.extension_mounts)
+
+    def test_rebase_agent_config_discards_inherited_mount_overrides(self) -> None:
+        inherited = AgentConfig(mounts=_AgentMounts(gitconfig=True, ssh=False))
+        effective = AgentConfig(mounts=_AgentMounts(gitconfig=True, ssh=False))
+
+        config = inheritance.rebase_agent_config(effective, inherited)
+
+        self.assertIsNone(config.mounts.gitconfig)
+        self.assertIsNone(config.mounts.ssh)

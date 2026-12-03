@@ -19,11 +19,7 @@ from aicage.config.project_config import (
 )
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.registry.image_selection.interaction import ExtensionChoiceOption
-from aicage.runtime.docker_args.mount_preferences import (
-    apply_cli_credential_mount_preferences,
-    disable_git_mounts,
-)
-from aicage.runtime.docker_args.support.git_support import detected_git_mounts
+from aicage.runtime.docker_args.mount_preferences import apply_cli_mount_preferences
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu.scope_change import ConfigScopeChange
 
@@ -81,9 +77,12 @@ class ConfigApp(
         self._draft = draft
         self._config_context = context
         self._reporter = reporter
-        self._apply_git_cli_preference()
-        apply_cli_credential_mount_preferences(
-            self._draft.agent_cfg, self._draft.parsed
+        apply_cli_mount_preferences(self._draft)
+        self._draft.pending_git_mounts.update(
+            key
+            for key in _GIT_MOUNT_KEYS
+            if self._draft.parsed is not None and self._draft.parsed.git is True
+            if getattr(self._draft.agent_cfg.mounts, key) is True
         )
         self._mark_new_config_auto_mounts_pending()
         self._state = self._initial_state()
@@ -392,17 +391,6 @@ class ConfigApp(
 
     def _initial_state(self) -> OverviewState:
         built_in_shares = self._built_in_shares()
-        if self._draft.parsed is not None and self._draft.parsed.git:
-            detected_mounts = detected_git_mounts(self._draft.project_path)
-            built_in_shares = [
-                (
-                    replace(item, enabled=True)
-                    if item.source == BuiltInShareSource.GIT_SUPPORT
-                    and item.key in detected_mounts
-                    else item
-                )
-                for item in built_in_shares
-            ]
         return OverviewState(
             last_section_id=None,
             built_in_shares=built_in_shares,
@@ -423,9 +411,13 @@ class ConfigApp(
                 ].mounts.docker
                 is True
             ),
-            git_values=self._git_values() if self._uses_host_access_screen() else {},
+            git_values=(
+                self._effective_git_values() if self._uses_host_access_screen() else {}
+            ),
             credential_values=(
-                self._credential_values() if self._uses_host_access_screen() else {}
+                self._effective_credential_values()
+                if self._uses_host_access_screen()
+                else {}
             ),
         )
 
@@ -502,29 +494,17 @@ class ConfigApp(
             and getattr(self._draft.agent_cfg.mounts, key) is not False
         ]
 
-    def _git_values(self) -> dict[str, bool | None]:
+    def _effective_git_values(self) -> dict[str, bool | None]:
         return {
-            key: getattr(self._draft.agent_cfg.mounts, key) for key in _GIT_MOUNT_KEYS
+            key: getattr(self._draft.effective_agent_cfg.mounts, key)
+            for key in _GIT_MOUNT_KEYS
         }
 
-    def _credential_values(self) -> dict[str, bool | None]:
+    def _effective_credential_values(self) -> dict[str, bool | None]:
         return {
-            key: getattr(self._draft.agent_cfg.mounts, key)
+            key: getattr(self._draft.effective_agent_cfg.mounts, key)
             for key in _CREDENTIAL_MOUNT_KEYS
         }
-
-    def _apply_git_cli_preference(self) -> None:
-        if self._draft.parsed is None or self._draft.parsed.git is None:
-            return
-        if self._draft.parsed.git is False:
-            disable_git_mounts(self._draft.agent_cfg)
-            return
-        if not self._uses_host_access_screen():
-            return
-        for key in detected_git_mounts(self._draft.project_path):
-            if getattr(self._draft.agent_cfg.mounts, key) is None:
-                setattr(self._draft.agent_cfg.mounts, key, True)
-                self._draft.pending_git_mounts.add(key)
 
     def _mark_new_config_auto_mounts_pending(self) -> None:
         if not self._uses_host_access_screen() or self._draft.scope_config_exists.get(

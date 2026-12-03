@@ -116,6 +116,13 @@ class ParseCliTests(TestCase):
 
         self.assertEqual("none", parsed.menu)
 
+    def test_parse_config_update_uses_no_menu_without_tty(self) -> None:
+        with mock.patch("sys.stdin.isatty", return_value=False):
+            parsed = _parse_run(["--config", "global", "--", "codex"])
+
+        self.assertIsInstance(parsed, ConfigUpdateArgs)
+        self.assertEqual("none", parsed.menu)
+
     def test_parse_cli_preserves_explicit_ui_menu_without_tty(self) -> None:
         with mock.patch("sys.stdin.isatty", return_value=False):
             parsed = _parse_run(["--menu", "ui", "codex"])
