@@ -43,6 +43,75 @@ class GpgForwardingTests(TestCase):
         ):
             self.assertIs(socket, _gpg_forwarding._direct_gpg_socket())
 
+    def test_direct_gpg_socket_launches_the_host_agent_when_its_socket_is_missing(
+        self,
+    ) -> None:
+        socket = mock.Mock(spec=Path)
+        socket.is_socket.side_effect = [False, True]
+        with (
+            mock.patch.object(_gpg_forwarding.os, "name", "posix"),
+            mock.patch.object(
+                _gpg_forwarding,
+                "resolve_gpg_agent_socket",
+                side_effect=[socket, socket],
+            ),
+            mock.patch.object(
+                _gpg_forwarding, "_GPG_CONNECT_AGENT", "/usr/bin/gpg-connect-agent"
+            ),
+            mock.patch.object(
+                _gpg_forwarding.subprocess,
+                "run",
+                return_value=mock.Mock(returncode=0),
+            ) as run_mock,
+        ):
+            self.assertIs(socket, _gpg_forwarding._direct_gpg_socket())
+
+        self.assertEqual(
+            [
+                mock.call(
+                    ["gpgconf", "--launch", "gpg-agent"],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                ),
+                mock.call(
+                    ["/usr/bin/gpg-connect-agent", "--raw-socket", str(socket), "/bye"],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                ),
+            ],
+            run_mock.call_args_list,
+        )
+
+    def test_direct_gpg_socket_uses_the_sidecar_when_agent_launch_fails(self) -> None:
+        socket = mock.Mock(spec=Path)
+        socket.is_socket.return_value = False
+        with (
+            mock.patch.object(_gpg_forwarding.os, "name", "posix"),
+            mock.patch.object(
+                _gpg_forwarding,
+                "resolve_gpg_agent_socket",
+                side_effect=[socket, socket],
+            ),
+            mock.patch.object(
+                _gpg_forwarding, "_GPG_CONNECT_AGENT", "/usr/bin/gpg-connect-agent"
+            ),
+            mock.patch.object(
+                _gpg_forwarding.subprocess,
+                "run",
+                return_value=mock.Mock(returncode=1),
+            ) as run_mock,
+        ):
+            self.assertIsNone(_gpg_forwarding._direct_gpg_socket())
+
+        run_mock.assert_called_once_with(
+            ["gpgconf", "--launch", "gpg-agent"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
     def test_gpg_forwarding_uses_a_sidecar_without_a_direct_socket(self) -> None:
         home = Path("/test-tmp/gnupg")
         with (
