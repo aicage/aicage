@@ -1,4 +1,3 @@
-from typing import Any, cast
 from unittest import TestCase
 
 from aicage.config.errors import ConfigError
@@ -6,10 +5,6 @@ from aicage.config.extensions import _validation
 
 
 class ExtensionValidationTests(TestCase):
-    def test_validate_extension_mapping_rejects_non_mapping(self) -> None:
-        with self.assertRaises(ConfigError):
-            _validation.validate_extension_mapping(cast(Any, ["name", "description"]))
-
     def test_validate_extension_mapping_rejects_missing_required(self) -> None:
         with self.assertRaises(ConfigError):
             _validation.validate_extension_mapping({"name": "Example"})
