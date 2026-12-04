@@ -264,9 +264,10 @@ def _direct_gpg_socket() -> Path | None:
     if socket is None:
         return None
     if not socket.is_socket():
-        raise RuntimeError(
-            f"The configured host GnuPG agent socket is not a Unix socket: '{socket}'."
-        )
+        _launch_gpg_agent()
+        socket = resolve_gpg_agent_socket()
+    if socket is None or not socket.is_socket():
+        return None
     result = subprocess.run(
         [_GPG_CONNECT_AGENT, "--raw-socket", str(socket), "/bye"],
         check=False,
@@ -274,7 +275,17 @@ def _direct_gpg_socket() -> Path | None:
         text=True,
     )  # nosec B603 -- The fixed gpg-connect-agent executable receives an argument vector, never a shell command.
     if result.returncode != 0:
-        raise RuntimeError(
-            f"Cannot communicate with the host GnuPG agent at '{socket}'."
-        )
+        return None
     return socket
+
+
+def _launch_gpg_agent() -> None:
+    try:
+        subprocess.run(
+            ["gpgconf", "--launch", "gpg-agent"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )  # nosec B603, B607 -- Fixed GnuPG argv uses no shell and is resolved through PATH.
+    except FileNotFoundError:
+        return
