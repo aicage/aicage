@@ -25,7 +25,7 @@ class MountPreferencesTests(TestCase):
         context = _build_context(agent_cfg)
 
         with mock.patch(
-            f"{_MODULE}.resolve_mount_prompt_prefs",
+            f"{_MODULE}.resolve_mount_default_prefs",
             return_value=mock.Mock(
                 git_mounts={MOUNT_GITCONFIG_KEY},
                 credential_mounts={MOUNT_GNUPG_KEY},

@@ -13,10 +13,7 @@ from aicage.config.project_config import (
 from aicage.config.run_config_draft import RunConfigDraft
 
 from .support.git_support import git_mount_defaults
-from .support.mount_prompt import (
-    resolve_mount_prompt_prefs,
-    select_all_mounts,
-)
+from .support.mount_defaults import resolve_mount_default_prefs
 
 
 def apply_no_menu_mount_defaults(
@@ -24,28 +21,27 @@ def apply_no_menu_mount_defaults(
     agent: str,
 ) -> None:
     agent_cfg = context.project_cfg.agents.setdefault(agent, AgentConfig())
-    mount_prompt_prefs = resolve_mount_prompt_prefs(
+    mount_default_prefs = resolve_mount_default_prefs(
         Path(context.project_cfg.path).resolve(),
         agent_cfg,
         context.extensions,
-        select_all_mounts,
     )
-    if mount_prompt_prefs is None:
+    if mount_default_prefs is None:
         return
     for key in (
         MOUNT_GITCONFIG_KEY,
         MOUNT_GITROOT_KEY,
     ):
         if getattr(agent_cfg.mounts, key) is None:
-            setattr(agent_cfg.mounts, key, key in mount_prompt_prefs.git_mounts)
+            setattr(agent_cfg.mounts, key, key in mount_default_prefs.git_mounts)
     for key in (MOUNT_GNUPG_KEY, MOUNT_SSH_KEY):
         if getattr(agent_cfg.mounts, key) is None:
             setattr(
                 agent_cfg.mounts,
                 key,
-                key in mount_prompt_prefs.credential_mounts,
+                key in mount_default_prefs.credential_mounts,
             )
-    agent_cfg.extension_mounts.update(mount_prompt_prefs.extension_mounts)
+    agent_cfg.extension_mounts.update(mount_default_prefs.extension_mounts)
 
 
 def apply_no_menu_cli_mount_preferences(

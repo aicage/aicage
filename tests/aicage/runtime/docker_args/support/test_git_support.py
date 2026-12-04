@@ -39,7 +39,7 @@ class GitSupportTests(TestCase):
                 git_support.resolve_git_root(Path("/repo/sub")),
             )
 
-    def test__git_support_prompt_items_only_contains_git_mounts(self) -> None:
+    def test_detected_git_mounts_contains_available_git_mounts(self) -> None:
         git_config = Path("/home/user/.gitconfig")
         git_root = Path("/repo/root")
         with (
@@ -48,11 +48,8 @@ class GitSupportTests(TestCase):
             mock.patch("pathlib.Path.exists", return_value=True),
         ):
             self.assertEqual(
-                [
-                    (MOUNT_GITCONFIG_KEY, f"Git config (name/email): {git_config}"),
-                    (MOUNT_GITROOT_KEY, f"Git root (repository access): {git_root}"),
-                ],
-                git_support._git_support_prompt_items(Path("/repo"), _AgentMounts()),
+                {MOUNT_GITCONFIG_KEY, MOUNT_GITROOT_KEY},
+                git_support._detected_git_mounts(Path("/repo")),
             )
 
     def test_git_mount_defaults_respects_saved_choices(self) -> None:
@@ -68,9 +65,13 @@ class GitSupportTests(TestCase):
             )
 
     def test_detected_git_mounts_ignores_mount_preferences(self) -> None:
-        with mock.patch(
-            f"{_MODULE}._git_support_prompt_items",
-            return_value=[(MOUNT_GITCONFIG_KEY, "Git config")],
+        with (
+            mock.patch(
+                f"{_MODULE}.resolve_git_config_path",
+                return_value=Path("/gitconfig"),
+            ),
+            mock.patch(f"{_MODULE}.resolve_git_root", return_value=None),
+            mock.patch("pathlib.Path.exists", return_value=True),
         ):
             self.assertEqual(
                 {MOUNT_GITCONFIG_KEY}, git_support._detected_git_mounts(Path("/repo"))
