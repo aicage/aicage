@@ -44,7 +44,7 @@ def _format_pull_event(event: object) -> str:
         return event.rstrip("\n")
     if isinstance(event, dict):
         return json.dumps(event, ensure_ascii=True)
-    return str(event).rstrip("\n")
+    return f"Unrecognized Docker pull event ({type(event).__name__})."
 
 
 def _report_progress(
