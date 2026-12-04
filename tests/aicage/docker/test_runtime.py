@@ -2,6 +2,7 @@ from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage.docker import runtime
+from aicage.docker.errors import DockerError
 
 
 class DockerRuntimeTests(TestCase):
@@ -54,7 +55,7 @@ class DockerRuntimeTests(TestCase):
             mock.patch.dict("aicage.docker.runtime.os.environ", {}, clear=True),
             mock.patch(
                 "aicage.docker.runtime.run_docker_command_capture",
-                side_effect=RuntimeError("boom"),
+                side_effect=DockerError("Docker command failed."),
             ),
         ):
             host = runtime.get_active_docker_host()
@@ -78,6 +79,16 @@ class DockerRuntimeTests(TestCase):
             mock.patch("aicage.docker.runtime.os.name", "posix"),
             mock.patch(
                 "aicage.docker.runtime.run_docker_command_capture", return_value=process
+            ),
+        ):
+            self.assertFalse(runtime.is_rootless_docker())
+
+    def test_is_rootless_docker_returns_false_when_docker_query_fails(self) -> None:
+        with (
+            mock.patch("aicage.docker.runtime.os.name", "posix"),
+            mock.patch(
+                "aicage.docker.runtime.run_docker_command_capture",
+                side_effect=DockerError("Docker command failed."),
             ),
         ):
             self.assertFalse(runtime.is_rootless_docker())

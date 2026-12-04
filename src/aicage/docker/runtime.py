@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from aicage.docker.errors import DockerError
 from aicage.docker.execution.cli import run_docker_command_capture
 from aicage.paths import HOST_DOCKER_SOCKET_PATH
 from aicage.runtime.env_vars import DOCKER_HOST
@@ -42,7 +43,7 @@ def is_rootless_docker() -> bool:
             check=True,
             text=True,
         )
-    except Exception:
+    except (DockerError, OSError):
         return False
 
     try:
@@ -66,7 +67,7 @@ def _read_active_context_docker_host() -> str | None:
             check=True,
             text=True,
         )
-    except Exception:
+    except (DockerError, OSError):
         return None
 
     output = process.stdout.strip()
