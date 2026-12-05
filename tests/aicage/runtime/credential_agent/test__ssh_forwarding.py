@@ -136,7 +136,8 @@ class SshForwardingTests(TestCase):
 
         run_mock.assert_not_called()
 
-    def test_prepare_host_ssh_agent_loads_missing_unprotected_key(self) -> None:
+    @staticmethod
+    def test_prepare_host_ssh_agent_loads_missing_unprotected_key() -> None:
         socket = Path("/test-tmp/ssh-agent.sock")
         key = Path("/test-tmp/.ssh/id_ed25519")
         with (
@@ -158,7 +159,8 @@ class SshForwardingTests(TestCase):
 
         load_mock.assert_called_once_with(socket, key, interactive=False)
 
-    def test_prepare_host_ssh_agent_skips_loaded_key(self) -> None:
+    @staticmethod
+    def test_prepare_host_ssh_agent_skips_loaded_key() -> None:
         socket = Path("/test-tmp/ssh-agent.sock")
         key = Path("/test-tmp/.ssh/id_ed25519")
         with (
@@ -206,9 +208,8 @@ class SshForwardingTests(TestCase):
             )
         self.assertIn("continuing without it", logs.output[0])
 
-    def test_prepare_host_ssh_agent_loads_missing_protected_key_interactively(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_prepare_host_ssh_agent_loads_missing_protected_key_interactively() -> None:
         socket = Path("/test-tmp/ssh-agent.sock")
         key = Path("/test-tmp/.ssh/id_ed25519")
         with (
@@ -254,7 +255,8 @@ class SshForwardingTests(TestCase):
         load_mock.assert_called_once_with(socket, key, interactive=True)
         self.assertIn("continuing without it", logs.output[0])
 
-    def test_prepare_ssh_forwarding_prepares_a_direct_host_agent(self) -> None:
+    @staticmethod
+    def test_prepare_ssh_forwarding_prepares_a_direct_host_agent() -> None:
         socket = Path("/test-tmp/ssh-agent.sock")
         plan = _ssh_forwarding._SshForwardingPlan([], [], False, socket)
         with mock.patch.object(
@@ -264,7 +266,8 @@ class SshForwardingTests(TestCase):
 
         prepare_mock.assert_called_once_with(socket, interactive=False)
 
-    def test_prepare_ssh_forwarding_skips_a_sidecar_plan(self) -> None:
+    @staticmethod
+    def test_prepare_ssh_forwarding_skips_a_sidecar_plan() -> None:
         plan = _ssh_forwarding._SshForwardingPlan([], [], True, None)
         with mock.patch.object(
             _ssh_forwarding, "_prepare_host_ssh_agent"
@@ -422,9 +425,8 @@ class SshForwardingTests(TestCase):
             env,
         )
 
-    def test_reload_ssh_keys_loads_missing_key_with_an_empty_passphrase(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_reload_ssh_keys_loads_missing_key_with_an_empty_passphrase() -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         key = Path("/test-tmp/.ssh/id_ed25519")
         with (
@@ -448,9 +450,8 @@ class SshForwardingTests(TestCase):
             PurePosixPath("/test-tmp/.ssh/id_ed25519"),
         )
 
-    def test_reload_ssh_keys_prompts_only_after_empty_passphrase_load_fails(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_reload_ssh_keys_prompts_only_after_empty_passphrase_load_fails() -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         key = Path("/test-tmp/.ssh/id_ed25519")
         with (
@@ -551,7 +552,8 @@ class SshForwardingTests(TestCase):
 
         self.assertIn("continuing without it", logs.output[0])
 
-    def test_reload_ssh_keys_removes_stale_and_keeps_loaded_identities(self) -> None:
+    @staticmethod
+    def test_reload_ssh_keys_removes_stale_and_keeps_loaded_identities() -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         key = Path("/test-tmp/.ssh/id_ed25519")
         current_identity = "ssh-ed25519 AAAA current"

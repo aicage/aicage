@@ -90,7 +90,8 @@ class RunConfigDraft:
     def reset_extension_image(self) -> None:
         self._reset_extension_image(self.agent_cfg)
 
-    def _reset_extension_image(self, agent_cfg: AgentConfig) -> None:
+    @staticmethod
+    def _reset_extension_image(agent_cfg: AgentConfig) -> None:
         agent_cfg.image_ref = None
         agent_cfg.extension_mounts = {
             key: value

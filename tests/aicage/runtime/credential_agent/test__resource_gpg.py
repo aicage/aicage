@@ -94,7 +94,8 @@ class ResourceGpgTests(TestCase):
                 {"ONE", "TWO"}, _resource_gpg._gpg_source_keygrips(resource)
             )
 
-    def test_reset_gpg_agent_runs_the_sidecar_reset_command(self) -> None:
+    @staticmethod
+    def test_reset_gpg_agent_runs_the_sidecar_reset_command() -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
         client = mock.Mock()
         client.api.exec_create.return_value = {"Id": "reset"}
@@ -113,7 +114,8 @@ class ResourceGpgTests(TestCase):
             user=resource.user,
         )
 
-    def test_load_gpg_key_interactively_attaches_to_the_terminal(self) -> None:
+    @staticmethod
+    def test_load_gpg_key_interactively_attaches_to_the_terminal() -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
         streams = mock.MagicMock()
         streams.__enter__.return_value = (mock.Mock(), mock.Mock())

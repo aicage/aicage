@@ -6,7 +6,8 @@ from aicage.docker.build import custom_base
 
 
 class CustomBaseBuildTests(TestCase):
-    def test_run(self) -> None:
+    @staticmethod
+    def test_run() -> None:
         reporter = mock.Mock()
 
         with tempfile.TemporaryDirectory() as tmp_dir:

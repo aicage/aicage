@@ -5,7 +5,8 @@ from aicage.runtime import image_setup
 
 
 class PrepareImageTests(TestCase):
-    def test_prepare_image_skips_execution_when_setup_not_needed(self) -> None:
+    @staticmethod
+    def test_prepare_image_skips_execution_when_setup_not_needed() -> None:
         run_config = mock.Mock()
         interaction = mock.Mock()
 
@@ -22,7 +23,8 @@ class PrepareImageTests(TestCase):
 
         interaction.execute_image_setup.assert_not_called()
 
-    def test_prepare_image_runs_execution_when_setup_is_needed(self) -> None:
+    @staticmethod
+    def test_prepare_image_runs_execution_when_setup_is_needed() -> None:
         run_config = mock.Mock()
         interaction = mock.Mock()
 
@@ -39,7 +41,8 @@ class PrepareImageTests(TestCase):
 
         interaction.execute_image_setup.assert_called_once()
 
-    def test_prepare_image_confirms_update_through_interaction(self) -> None:
+    @staticmethod
+    def test_prepare_image_confirms_update_through_interaction() -> None:
         run_config = mock.Mock()
         run_config.selection.agent_image_ref = "wrong-repo:tag"
         interaction = mock.Mock(confirm_image_update=mock.Mock(return_value=True))
@@ -58,7 +61,8 @@ class PrepareImageTests(TestCase):
         interaction.confirm_image_update.assert_called_once_with("repo:tag")
         interaction.execute_image_setup.assert_called_once_with(run_config, True)
 
-    def test_prepare_image_passes_rejected_update_to_ensure_image(self) -> None:
+    @staticmethod
+    def test_prepare_image_passes_rejected_update_to_ensure_image() -> None:
         run_config = mock.Mock()
         run_config.selection.agent_image_ref = "repo:tag"
         interaction = mock.Mock(confirm_image_update=mock.Mock(return_value=False))
@@ -77,9 +81,8 @@ class PrepareImageTests(TestCase):
         interaction.confirm_image_update.assert_called_once_with("repo:tag")
         interaction.execute_image_setup.assert_called_once_with(run_config, False)
 
-    def test_prepare_image_skips_execution_when_only_confirmation_declined(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_prepare_image_skips_execution_when_only_confirmation_declined() -> None:
         run_config = mock.Mock()
         run_config.selection.agent_image_ref = "repo:tag"
         interaction = mock.Mock(confirm_image_update=mock.Mock(return_value=False))

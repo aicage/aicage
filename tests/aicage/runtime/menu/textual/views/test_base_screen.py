@@ -26,7 +26,8 @@ class BaseScreenTests(TestCase):
         table.move_cursor.assert_called_once_with(row=0, column=0)
         table.focus.assert_called_once()
 
-    def test_action_accept_dismisses_selected_base(self) -> None:
+    @staticmethod
+    def test_action_accept_dismisses_selected_base() -> None:
         screen = base_screen.BaseScreen({"ubuntu": _base_metadata()}, "ubuntu")
         table = mock.Mock()
         cell_key = mock.Mock()
@@ -42,7 +43,8 @@ class BaseScreenTests(TestCase):
 
         dismiss_mock.assert_called_once_with("ubuntu")
 
-    def test_action_accept_unwraps_textual_row_key_value(self) -> None:
+    @staticmethod
+    def test_action_accept_unwraps_textual_row_key_value() -> None:
         screen = base_screen.BaseScreen({"ubuntu": _base_metadata()}, "ubuntu")
         table = mock.Mock()
         cell_key = mock.Mock()
@@ -58,7 +60,8 @@ class BaseScreenTests(TestCase):
 
         dismiss_mock.assert_called_once_with("ubuntu")
 
-    def test_on_button_pressed_dispatches_ok(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_dispatches_ok() -> None:
         screen = base_screen.BaseScreen({"ubuntu": _base_metadata()}, "ubuntu")
         event = mock.Mock()
         event.button.id = "ok"
@@ -69,7 +72,8 @@ class BaseScreenTests(TestCase):
         event.stop.assert_called_once_with()
         accept_mock.assert_called_once()
 
-    def test_on_data_table_row_selected_dispatches_ok(self) -> None:
+    @staticmethod
+    def test_on_data_table_row_selected_dispatches_ok() -> None:
         screen = base_screen.BaseScreen({"ubuntu": _base_metadata()}, "ubuntu")
 
         with mock.patch.object(screen, "action_accept") as accept_mock:

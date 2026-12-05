@@ -5,7 +5,8 @@ from aicage import _execution_cleanup
 
 
 class ExecutionCleanupTests(TestCase):
-    def test_add_cleanup_runs_immediately_after_cancel(self) -> None:
+    @staticmethod
+    def test_add_cleanup_runs_immediately_after_cancel() -> None:
         registry = _execution_cleanup._CleanupRegistry()
         cleanup = mock.Mock()
 
@@ -25,7 +26,8 @@ class ExecutionCleanupTests(TestCase):
 
         self.assertEqual(["second", "first"], calls)
 
-    def test_current_execution_cleanup_registers_current_scope(self) -> None:
+    @staticmethod
+    def test_current_execution_cleanup_registers_current_scope() -> None:
         cleanup = mock.Mock()
 
         with _execution_cleanup.current_execution_cleanup():
@@ -33,7 +35,8 @@ class ExecutionCleanupTests(TestCase):
 
         cleanup.assert_not_called()
 
-    def test_cancel_current_execution_cleanup_runs_registered_cleanup(self) -> None:
+    @staticmethod
+    def test_cancel_current_execution_cleanup_runs_registered_cleanup() -> None:
         cleanup = mock.Mock()
 
         with _execution_cleanup.current_execution_cleanup():
@@ -42,7 +45,8 @@ class ExecutionCleanupTests(TestCase):
 
         cleanup.assert_called_once_with()
 
-    def test_register_cleanup_runs_on_cancel(self) -> None:
+    @staticmethod
+    def test_register_cleanup_runs_on_cancel() -> None:
         cleanup = mock.Mock()
 
         with _execution_cleanup.current_execution_cleanup():
@@ -51,14 +55,16 @@ class ExecutionCleanupTests(TestCase):
 
         cleanup.assert_called_once_with()
 
-    def test_register_cleanup_outside_scope_does_nothing(self) -> None:
+    @staticmethod
+    def test_register_cleanup_outside_scope_does_nothing() -> None:
         cleanup = mock.Mock()
 
         _execution_cleanup.register_cleanup(cleanup)
 
         cleanup.assert_not_called()
 
-    def test_register_process_terminates_active_process_on_cancel(self) -> None:
+    @staticmethod
+    def test_register_process_terminates_active_process_on_cancel() -> None:
         process = mock.Mock(spec=subprocess.Popen)
         process.poll.return_value = None
 

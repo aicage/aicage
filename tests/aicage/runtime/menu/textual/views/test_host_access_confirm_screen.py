@@ -19,7 +19,8 @@ class BuiltInShareConfirmScreenTests(TestCase):
 
         self.assertEqual(1, len(widgets))
 
-    def test_on_mount_focuses_ok_button(self) -> None:
+    @staticmethod
+    def test_on_mount_focuses_ok_button() -> None:
         screen = host_access_confirm_screen.HostAccessConfirmScreen(
             [_docker_option()], [_share()], []
         )
@@ -243,9 +244,8 @@ class BuiltInShareConfirmScreenTests(TestCase):
         )
         self.assertEqual([], details)
 
-    def test_on_selection_list_selection_toggled_syncs_extension_group_rows(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_on_selection_list_selection_toggled_syncs_extension_group_rows() -> None:
         screen = host_access_confirm_screen.HostAccessConfirmScreen(
             [],
             [],
@@ -286,7 +286,8 @@ class BuiltInShareConfirmScreenTests(TestCase):
             "builtin:extension:gcloud:/home/user/.boto"
         )
 
-    def test_on_button_pressed_dispatches_ok(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_dispatches_ok() -> None:
         screen = host_access_confirm_screen.HostAccessConfirmScreen(
             [_docker_option()], [_share()], []
         )

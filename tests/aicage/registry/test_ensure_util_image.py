@@ -62,7 +62,8 @@ class EnsureUtilImageTests(TestCase):
 
                 self.assertIs(ensure_util_image.UtilImageSetupAction.SETUP, action)
 
-    def test_ensure_util_image_pulls_a_missing_image(self) -> None:
+    @staticmethod
+    def test_ensure_util_image_pulls_a_missing_image() -> None:
         with (
             mock.patch.object(
                 ensure_util_image, "get_local_repo_digest_for_repo", return_value=None
@@ -76,7 +77,8 @@ class EnsureUtilImageTests(TestCase):
         pull_mock.assert_called_once()
         cleanup_mock.assert_called_once()
 
-    def test_ensure_util_image_uses_a_supplied_setup_action(self) -> None:
+    @staticmethod
+    def test_ensure_util_image_uses_a_supplied_setup_action() -> None:
         with (
             mock.patch.object(
                 ensure_util_image, "util_image_setup_action"

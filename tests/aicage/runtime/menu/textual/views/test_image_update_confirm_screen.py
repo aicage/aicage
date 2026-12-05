@@ -11,7 +11,8 @@ class ImageUpdateConfirmScreenTests(TestCase):
 
         self.assertEqual(1, len(widgets))
 
-    def test_on_mount_focuses_pull_button(self) -> None:
+    @staticmethod
+    def test_on_mount_focuses_pull_button() -> None:
         screen = image_update_confirm_screen.ImageUpdateConfirmScreen("repo:tag")
         button = mock.Mock()
 
@@ -20,7 +21,8 @@ class ImageUpdateConfirmScreenTests(TestCase):
 
         button.focus.assert_called_once_with()
 
-    def test_on_button_pressed_dismisses_true_for_pull(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_dismisses_true_for_pull() -> None:
         screen = image_update_confirm_screen.ImageUpdateConfirmScreen("repo:tag")
         event = mock.Mock()
         event.button.id = "pull_newer"
@@ -31,7 +33,8 @@ class ImageUpdateConfirmScreenTests(TestCase):
         event.stop.assert_called_once_with()
         dismiss_mock.assert_called_once_with(True)
 
-    def test_on_button_pressed_dismisses_false_for_keep_local(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_dismisses_false_for_keep_local() -> None:
         screen = image_update_confirm_screen.ImageUpdateConfirmScreen("repo:tag")
         event = mock.Mock()
         event.button.id = "keep_local"

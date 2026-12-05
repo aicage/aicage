@@ -32,14 +32,15 @@ class TextualInteraction:
         del agent  # Textual reads agent from draft.agent.
         return _edit_draft_with_textual_app(draft, context, self._reporter)
 
+    @staticmethod
     def confirm_aicage_update(
-        self,
         installed_version: str,
         latest_version: str,
     ) -> bool:
         return prompt_update_aicage(installed_version, latest_version)
 
-    def confirm_image_update(self, image_ref: str) -> bool:
+    @staticmethod
+    def confirm_image_update(image_ref: str) -> bool:
         result = ImageUpdateApp(image_ref).run(inline=True)
         if result is None:
             raise KeyboardInterrupt

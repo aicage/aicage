@@ -22,8 +22,8 @@ class _NoneInteraction:
     def __init__(self, reporter: OperationReporter) -> None:
         self.reporter = reporter
 
+    @staticmethod
     def configure_run(
-        self,
         draft: RunConfigDraft,
         context: ConfigContext,
         agent: str,
@@ -53,15 +53,16 @@ class _NoneInteraction:
             project_docker_args=draft.existing_project_docker_args,
         )
 
+    @staticmethod
     def confirm_aicage_update(
-        self,
         installed_version: str,
         latest_version: str,
     ) -> bool:
         del installed_version, latest_version
         return True
 
-    def confirm_image_update(self, image_ref: str) -> bool:
+    @staticmethod
+    def confirm_image_update(image_ref: str) -> bool:
         del image_ref
         return True
 
@@ -84,7 +85,8 @@ class _NonInteractiveSelectionInteraction:
     def __init__(self, extensions: list[str] | None = None) -> None:
         self._extensions = extensions or []
 
-    def choose_base(self, request: BaseChoiceRequest) -> str:
+    @staticmethod
+    def choose_base(request: BaseChoiceRequest) -> str:
         return request.default_base
 
     def choose_extensions(

@@ -25,7 +25,8 @@ class TextualAppTests(TestCase):
 
         self.assertEqual("aicage — container setup", str(title))
 
-    def test_action_cancel_exits_none(self) -> None:
+    @staticmethod
+    def test_action_cancel_exits_none() -> None:
         app = _TestApp("container setup")
 
         with mock.patch.object(app, "exit") as exit_mock:

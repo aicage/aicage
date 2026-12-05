@@ -13,7 +13,8 @@ from aicage.runtime.run_args import EnvVar, VolumeMountSpec
 
 
 class CredentialAgentForwardingTests(TestCase):
-    def test_plan_credentials_ensures_all_requested_sidecars_once(self) -> None:
+    @staticmethod
+    def test_plan_credentials_ensures_all_requested_sidecars_once() -> None:
         ssh_resource, gpg_resource = _resources(
             [_CredentialProtocol.SSH, _CredentialProtocol.GPG]
         )

@@ -162,7 +162,8 @@ class ConfigAppTests(TestCase):
 
         self.assertEqual("aicage — container config", str(title))
 
-    def test_on_mount_populates_table(self) -> None:
+    @staticmethod
+    def test_on_mount_populates_table() -> None:
         app = _build_app()
         overview = mock.Mock()
 
@@ -194,7 +195,8 @@ class ConfigAppTests(TestCase):
 
         self.assertEqual("ubuntu", app._draft.agent_cfg.base)
 
-    def test_action_accept_dispatches_async_accept(self) -> None:
+    @staticmethod
+    def test_action_accept_dispatches_async_accept() -> None:
         app = _build_app()
 
         with mock.patch.object(app, "_accept") as accept_mock:
@@ -202,7 +204,8 @@ class ConfigAppTests(TestCase):
 
         accept_mock.assert_called_once_with()
 
-    def test_action_cancel_exits_none(self) -> None:
+    @staticmethod
+    def test_action_cancel_exits_none() -> None:
         app = _build_app()
 
         with mock.patch.object(app, "_finish") as finish_mock:
@@ -210,7 +213,8 @@ class ConfigAppTests(TestCase):
 
         finish_mock.assert_called_once_with(None)
 
-    def test_accept_finishes_when_host_access_confirmed(self) -> None:
+    @staticmethod
+    def test_accept_finishes_when_host_access_confirmed() -> None:
         app = _build_app()
 
         with (
@@ -225,7 +229,8 @@ class ConfigAppTests(TestCase):
 
         finish_mock.assert_called_once()
 
-    def test_accept_stops_when_host_access_rejected(self) -> None:
+    @staticmethod
+    def test_accept_stops_when_host_access_rejected() -> None:
         app = _build_app()
 
         with (
@@ -240,7 +245,8 @@ class ConfigAppTests(TestCase):
 
         finish_mock.assert_not_called()
 
-    def test_on_overview_accept_requested_dispatches_ok(self) -> None:
+    @staticmethod
+    def test_on_overview_accept_requested_dispatches_ok() -> None:
         app = _build_app()
 
         with mock.patch.object(app, "action_accept") as accept_mock:
@@ -248,7 +254,8 @@ class ConfigAppTests(TestCase):
 
         accept_mock.assert_called_once_with()
 
-    def test_on_overview_cancel_requested_dispatches_cancel(self) -> None:
+    @staticmethod
+    def test_on_overview_cancel_requested_dispatches_cancel() -> None:
         app = _build_app()
 
         with mock.patch.object(app, "action_cancel") as cancel_mock:
@@ -256,7 +263,8 @@ class ConfigAppTests(TestCase):
 
         cancel_mock.assert_called_once_with()
 
-    def test_on_overview_add_share_requested_dispatches_add_share(self) -> None:
+    @staticmethod
+    def test_on_overview_add_share_requested_dispatches_add_share() -> None:
         app = _build_app()
 
         with mock.patch.object(app, "_add_share") as add_share_mock:
@@ -264,7 +272,8 @@ class ConfigAppTests(TestCase):
 
         add_share_mock.assert_called_once_with()
 
-    def test_on_overview_edit_section_requested_dispatches_section_edit(self) -> None:
+    @staticmethod
+    def test_on_overview_edit_section_requested_dispatches_section_edit() -> None:
         app = _build_app()
 
         with mock.patch.object(app, "_edit_section") as edit_mock:
@@ -274,9 +283,10 @@ class ConfigAppTests(TestCase):
 
         edit_mock.assert_called_once_with("base")
 
-    def test_on_overview_edit_custom_share_requested_opens_custom_share_editor(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_on_overview_edit_custom_share_requested_opens_custom_share_editor() -> (
+        None
+    ):
         app = _build_app(
             agent_cfg=AgentConfig(base="ubuntu", shares=["/test-tmp/project/logs"])
         )
@@ -288,7 +298,8 @@ class ConfigAppTests(TestCase):
 
         edit_mock.assert_called_once_with("/test-tmp/project/logs")
 
-    def test_on_overview_scope_change_requested_changes_scope(self) -> None:
+    @staticmethod
+    def test_on_overview_scope_change_requested_changes_scope() -> None:
         app = _build_app()
 
         with mock.patch.object(app, "_change_scope") as change_scope_mock:
@@ -298,7 +309,8 @@ class ConfigAppTests(TestCase):
 
         change_scope_mock.assert_called_once_with(ConfigScope.GLOBAL)
 
-    def test_change_scope_finishes_with_requested_scope(self) -> None:
+    @staticmethod
+    def test_change_scope_finishes_with_requested_scope() -> None:
         app = _build_app()
         overview = mock.Mock()
         app._draft.scope_config_exists = {ConfigScope.GLOBAL: False}
@@ -313,7 +325,8 @@ class ConfigAppTests(TestCase):
         apply_mock.assert_called_once_with()
         finish_mock.assert_called_once_with(ConfigScopeChange(ConfigScope.GLOBAL))
 
-    def test_change_scope_restores_current_scope_when_replacement_cancels(self) -> None:
+    @staticmethod
+    def test_change_scope_restores_current_scope_when_replacement_cancels() -> None:
         app = _build_app()
         overview = mock.Mock()
         app._draft.scope_config_exists = {ConfigScope.GLOBAL: True}
@@ -611,7 +624,8 @@ class ConfigAppTests(TestCase):
         apply_shell_width_mock.assert_called_once_with()
         refresh_mock.assert_called_once_with()
 
-    def test_push_view_restores_focus_to_launching_section(self) -> None:
+    @staticmethod
+    def test_push_view_restores_focus_to_launching_section() -> None:
         app = _build_app()
         app._state.last_section_id = "base"
         overview = mock.Mock()
@@ -630,7 +644,8 @@ class ConfigAppTests(TestCase):
         overview.refresh_scope.assert_called_once_with("project")
         focus_last_section_mock.assert_called_once_with()
 
-    def test_finish_exits_with_result(self) -> None:
+    @staticmethod
+    def test_finish_exits_with_result() -> None:
         app = _build_app()
         result = ConfigSelectionResult(
             selection=mock.Mock(),
@@ -642,7 +657,8 @@ class ConfigAppTests(TestCase):
 
         exit_mock.assert_called_once_with(result)
 
-    def test_focus_last_section_focuses_default_when_no_last_section(self) -> None:
+    @staticmethod
+    def test_focus_last_section_focuses_default_when_no_last_section() -> None:
         app = _build_app()
         app._state.last_section_id = None
         overview = mock.Mock()
@@ -653,7 +669,8 @@ class ConfigAppTests(TestCase):
         overview.focus_default.assert_called_once_with()
         overview.focus_section.assert_not_called()
 
-    def test_focus_last_section_focuses_last_section_when_present(self) -> None:
+    @staticmethod
+    def test_focus_last_section_focuses_last_section_when_present() -> None:
         app = _build_app()
         app._state.last_section_id = "extensions"
         overview = mock.Mock()

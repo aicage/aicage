@@ -18,7 +18,8 @@ _MODULE = "aicage.runtime.docker_args.resolve.resolver"
 
 
 class ResolverTests(TestCase):
-    def test_validate_home_mount_safety_allows_windows_named_pipe(self) -> None:
+    @staticmethod
+    def test_validate_home_mount_safety_allows_windows_named_pipe() -> None:
         pipe_path = Path(r"\\.\pipe\docker_engine")
         with mock.patch(
             f"{_MODULE}.get_active_docker_host",

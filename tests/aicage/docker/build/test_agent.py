@@ -8,7 +8,8 @@ from ..._run_config_fixtures import build_run_config as _build_run_config
 
 
 class AgentBuildTests(TestCase):
-    def test_run(self) -> None:
+    @staticmethod
+    def test_run() -> None:
         run_config = _build_run_config(
             local_definition_dir=Path("/test-tmp/build/agents/claude")
         )

@@ -348,7 +348,8 @@ class GpgForwardingTests(TestCase):
             load_mock.call_args_list,
         )
 
-    def test_reload_gpg_keys_resets_stale_sidecar_state(self) -> None:
+    @staticmethod
+    def test_reload_gpg_keys_resets_stale_sidecar_state() -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
         with (
             mock.patch.object(
@@ -419,7 +420,8 @@ class GpgForwardingTests(TestCase):
             _gpg_forwarding._reload_gpg_keys([resource], interactive=True)
         self.assertIn("continuing without it", logs.output[0])
 
-    def test_reload_gpg_keys_skips_usable_keys(self) -> None:
+    @staticmethod
+    def test_reload_gpg_keys_skips_usable_keys() -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
         with (
             mock.patch.object(

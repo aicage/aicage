@@ -4,7 +4,8 @@ from aicage.runtime.menu.textual.views import _cancelable_screen
 
 
 class CancelableScreenTests(TestCase):
-    def test_action_cancel_dismisses_none(self) -> None:
+    @staticmethod
+    def test_action_cancel_dismisses_none() -> None:
         screen: _cancelable_screen.CancelableScreen[None] = (
             _cancelable_screen.CancelableScreen()
         )

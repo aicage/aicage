@@ -25,7 +25,8 @@ class ImageUpdateAppTests(TestCase):
 
         self.assertEqual("aicage — container setup", str(title))
 
-    def test_on_mount_starts_confirmation(self) -> None:
+    @staticmethod
+    def test_on_mount_starts_confirmation() -> None:
         app = _image_update_app.ImageUpdateApp("repo:tag")
 
         with mock.patch.object(app, "_show_image_update_confirmation") as show_mock:
@@ -33,7 +34,8 @@ class ImageUpdateAppTests(TestCase):
 
         show_mock.assert_called_once_with()
 
-    def test_action_cancel_exits_none(self) -> None:
+    @staticmethod
+    def test_action_cancel_exits_none() -> None:
         app = _image_update_app.ImageUpdateApp("repo:tag")
 
         with mock.patch.object(app, "exit") as exit_mock:
@@ -41,7 +43,8 @@ class ImageUpdateAppTests(TestCase):
 
         exit_mock.assert_called_once_with(None)
 
-    def test_show_image_update_confirmation_exits_bool_result(self) -> None:
+    @staticmethod
+    def test_show_image_update_confirmation_exits_bool_result() -> None:
         app = _image_update_app.ImageUpdateApp("repo:tag")
 
         with (

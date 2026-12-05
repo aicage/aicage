@@ -10,7 +10,8 @@ from ..._run_config_fixtures import build_extended_run_config
 
 
 class ExtendedBuildTests(TestCase):
-    def test_run(self) -> None:
+    @staticmethod
+    def test_run() -> None:
         run_config = build_extended_run_config()
         reporter = mock.Mock()
 
@@ -42,7 +43,8 @@ class ExtendedBuildTests(TestCase):
         reporter.on_phase_started.assert_called_once()
         reporter.on_phase_finished.assert_called_once()
 
-    def test_cleanup_intermediate_images(self) -> None:
+    @staticmethod
+    def test_cleanup_intermediate_images() -> None:
         logger = mock.Mock()
 
         with (
