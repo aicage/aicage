@@ -147,3 +147,23 @@ class DockerPullTests(TestCase):
             mock.ANY,
             {"status": "Pulling fs layer", "id": "layer-a", "progressDetail": {}},
         )
+
+    def test_run_pull_logs_unknown_event_type(self) -> None:
+        client = mock.Mock()
+        client.api.pull.return_value = [object()]
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            log_path = Path(tmp_dir) / "pull.log"
+            with mock.patch(
+                "aicage.docker.execution.client.get_docker_pull_client",
+                return_value=client,
+            ):
+                run_pull(
+                    "ghcr.io/aicage/aicage:latest",
+                    log_path,
+                    reporter=mock.Mock(),
+                )
+
+            payload = log_path.read_text(encoding="utf-8")
+
+        self.assertEqual("Unrecognized Docker pull event (object).\n", payload)
