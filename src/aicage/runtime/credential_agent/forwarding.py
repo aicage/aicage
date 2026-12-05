@@ -97,7 +97,7 @@ def _credential_plan(context: ConfigContext, agent: str) -> _CredentialPlan:
     protocols: list[_CredentialProtocol] = []
     gpg_plan: _GpgForwardingPlan | None = None
     ssh_plan: _SshForwardingPlan | None = None
-    if agent_cfg.mounts.ssh is True:
+    if agent_cfg.mounts.ssh:
         ssh_plan = _ssh_forwarding()
         mounts.extend(ssh_plan.mounts)
         env.extend(ssh_plan.env)

@@ -154,8 +154,10 @@ def _extension_share_values(
 def _extension_row_keys(extension_id: str, specs: list[ShareSpec]) -> list[str | None]:
     if len(specs) == 1:
         return [None]
-    # TODO or to tbd: PyCharm here warns: Expected type 'list[str | None]', got 'list[str]' instead
-    return [f"{extension_id}:{_format_share_value(spec)}" for spec in specs]
+    row_keys: list[str | None] = []
+    for spec in specs:
+        row_keys.append(f"{extension_id}:{_format_share_value(spec)}")
+    return row_keys
 
 
 def _format_share_value(spec: ShareSpec) -> str:

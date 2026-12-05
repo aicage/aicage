@@ -84,12 +84,9 @@ class BaseScreen(CancelableScreen[str | None]):
 def _selected_base(table: DataTable) -> str:
     cell_key = table.coordinate_to_cell_key(Coordinate(max(table.cursor_row, 0), 0))
     row_key = cell_key.row_key
-    if isinstance(row_key, str):
-        return row_key
-    row_key_value = getattr(row_key, "value", None)
-    if isinstance(row_key_value, str):
-        return row_key_value
-    return str(row_key)
+    if row_key.value is None:
+        raise RuntimeError("Base table row is missing its key.")
+    return row_key.value
 
 
 def _source_summary(metadata: BaseMetadata) -> str:

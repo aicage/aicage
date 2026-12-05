@@ -31,7 +31,7 @@ class BaseScreenTests(TestCase):
         screen = base_screen.BaseScreen({"ubuntu": _base_metadata()}, "ubuntu")
         table = mock.Mock()
         cell_key = mock.Mock()
-        cell_key.row_key = "ubuntu"
+        cell_key.row_key = RowKey("ubuntu")
         table.cursor_row = 0
         table.coordinate_to_cell_key.return_value = cell_key
 
