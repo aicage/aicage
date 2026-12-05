@@ -6,7 +6,7 @@ from unittest import TestCase, mock
 import yaml
 
 from aicage.config.config_store import SettingsStore, _IndentedSafeDumper
-from aicage.config.project_config import AgentConfig, _AgentMounts, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig, _AgentMounts
 
 
 class ConfigStoreTests(TestCase):
@@ -66,7 +66,7 @@ class ConfigStoreTests(TestCase):
                 project_cfg = store.load_project(project_path)
 
             self.assertEqual(
-                _ProjectConfig(path=str(project_path), agents={}), project_cfg
+                ProjectConfig(path=str(project_path), agents={}), project_cfg
             )
 
     def test_save_project_writes_mapping(self) -> None:
@@ -81,7 +81,7 @@ class ConfigStoreTests(TestCase):
                 project_path = projects_dir / "project"
                 project_path.mkdir(parents=True, exist_ok=True)
 
-                project_cfg = _ProjectConfig(path=str(project_path), agents={})
+                project_cfg = ProjectConfig(path=str(project_path), agents={})
                 project_cfg.agents["codex"] = AgentConfig(
                     base="fedora",
                     docker_args="--add-host=host.docker.internal:host-gateway",
@@ -105,7 +105,7 @@ class ConfigStoreTests(TestCase):
                 store = SettingsStore()
                 project_path = projects_dir / "project"
                 project_path.mkdir(parents=True, exist_ok=True)
-                config = _ProjectConfig(
+                config = ProjectConfig(
                     path=str(project_path),
                     agents={
                         "codex": AgentConfig(
@@ -184,7 +184,7 @@ agents:
     def test_save_global_writes_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             global_path = Path(tmp_dir) / "global.yml"
-            config = _ProjectConfig(
+            config = ProjectConfig(
                 path="/", agents={"codex": AgentConfig(base="ubuntu")}
             )
             with mock.patch(
@@ -199,7 +199,7 @@ agents:
     def test_save_global_omits_default_off_values(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             global_path = Path(tmp_dir) / "global.yml"
-            config = _ProjectConfig(
+            config = ProjectConfig(
                 path="/",
                 agents={
                     "codex": AgentConfig(
@@ -263,7 +263,7 @@ agents:
     def test_save_tree_writes_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             trees_dir = Path(tmp_dir) / "trees"
-            config = _ProjectConfig(
+            config = ProjectConfig(
                 path="/project", agents={"codex": AgentConfig(base="ubuntu")}
             )
             with mock.patch("aicage.config.config_store.TREES_DIR", trees_dir):

@@ -7,6 +7,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.screen import Screen
 
+from aicage.cli_types import ConfigScope
 from aicage.config.context import ConfigContext
 from aicage.config.extensions.order import canonical_extensions
 from aicage.config.overview_selection import resolve_overview_selection
@@ -73,7 +74,7 @@ class ConfigApp(
         context: ConfigContext,
         reporter: ExecutionReporter,
     ) -> None:
-        super().__init__(draft.scope_title)
+        super().__init__(draft.scope.configuration_title)
         self._draft = draft
         self._config_context = context
         self._reporter = reporter
@@ -85,7 +86,6 @@ class ConfigApp(
             self._draft.agent,
             self._draft.project_cfg.path,
             self._state,
-            self._draft.scope_title,
             self._draft.scope,
         )
 
@@ -180,7 +180,7 @@ class ConfigApp(
             self._draft.reset_extension_image()
 
     @work(exclusive=True)
-    async def _change_scope(self, scope: str) -> None:
+    async def _change_scope(self, scope: ConfigScope) -> None:
         if scope == self._draft.scope:
             return
         if self._draft.scope_config_exists.get(scope, False):
@@ -514,7 +514,7 @@ class ConfigApp(
         )
 
     def _uses_host_access_screen(self) -> bool:
-        return self._draft.scope in {"global", "tree"}
+        return self._draft.scope in {ConfigScope.GLOBAL, ConfigScope.TREE}
 
     def _inherited_agent_cfg(self) -> AgentConfig:
         return self._draft.inherited_project_cfg.agents.get(
@@ -534,9 +534,9 @@ class ConfigApp(
         return self._draft.effective_agent_cfg.mounts.docker
 
 
-def _scope_label(scope: str) -> str:
-    if scope == "global":
+def _scope_label(scope: ConfigScope) -> str:
+    if scope == ConfigScope.GLOBAL:
         return "global"
-    if scope == "tree":
+    if scope == ConfigScope.TREE:
         return "directory tree"
     return "project"

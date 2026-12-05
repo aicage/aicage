@@ -2,14 +2,14 @@ from pathlib import Path
 from unittest import TestCase
 
 from aicage.cli_types import ParsedArgs
-from aicage.config.project_config import AgentConfig, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.config.run_config_draft import RunConfigDraft, _create_run_config_draft
 from aicage.registry.image_selection.models import ImageSelection
 
 
 class RunConfigDraftTests(TestCase):
     def test_create_run_config_draft_reads_existing_docker_args(self) -> None:
-        project_cfg = _ProjectConfig(
+        project_cfg = ProjectConfig(
             path="/test-tmp/project",
             agents={"codex": AgentConfig(docker_args="--existing")},
         )
@@ -50,11 +50,11 @@ class RunConfigDraftTests(TestCase):
         draft = _create_run_config_draft(
             project_path,
             "codex",
-            _ProjectConfig(
+            ProjectConfig(
                 path=str(project_path), agents={"codex": AgentConfig(shares=["local"])}
             ),
             _build_parsed(),
-            _ProjectConfig(
+            ProjectConfig(
                 path=str(project_path), agents={"codex": AgentConfig(base="ubuntu")}
             ),
         )
@@ -208,7 +208,7 @@ def _build_draft(
     return _create_run_config_draft(
         project_path,
         "codex",
-        _ProjectConfig(path=str(project_path), agents={"codex": agent_cfg}),
+        ProjectConfig(path=str(project_path), agents={"codex": agent_cfg}),
         _build_parsed(
             docker_args=docker_args,
             shares=shares or [],

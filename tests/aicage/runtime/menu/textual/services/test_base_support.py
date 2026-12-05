@@ -2,7 +2,7 @@ from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage.cli_types import ParsedArgs
-from aicage.config.project_config import AgentConfig, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.config.run_config_draft import _create_run_config_draft
 from aicage.runtime.menu.textual.services import base_support
 
@@ -34,9 +34,9 @@ class BaseSupportTests(TestCase):
         draft = _create_run_config_draft(
             project_path,
             "codex",
-            _ProjectConfig(path=str(project_path), agents={"codex": AgentConfig()}),
+            ProjectConfig(path=str(project_path), agents={"codex": AgentConfig()}),
             ParsedArgs(False, "", "codex", [], False, []),
-            _ProjectConfig(
+            ProjectConfig(
                 path=str(project_path),
                 agents={"codex": AgentConfig(base="alpine")},
             ),

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from aicage._logging import get_logger
-from aicage.cli_types import ParsedArgs
+from aicage.cli_types import ConfigScope, ParsedArgs
 from aicage.config._inheritance import (
     load_effective_project_config,
     merge_project_configs,
@@ -16,7 +16,7 @@ from aicage.config.config_store import SettingsStore
 from aicage.config.context import ConfigContext
 from aicage.config.extensions.loader import ExtensionMetadata, load_extensions
 from aicage.config.image_refs import default_extended_image_ref
-from aicage.config.project_config import AgentConfig, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft, _create_run_config_draft
 from aicage.registry.errors import RegistryError
@@ -52,7 +52,7 @@ def load_run_config(
     _require_known_agent(agent, agents)
     local_project_cfg = store.load_project(project_path)
     inherited_project_cfg = load_effective_project_config(
-        store, project_path, _ProjectConfig(path=str(project_path))
+        store, project_path, ProjectConfig(path=str(project_path))
     )
     draft = _create_run_config_draft(
         project_path, agent, local_project_cfg, parsed, inherited_project_cfg
@@ -115,7 +115,7 @@ def load_run_config(
 
 
 def configure_inherited_config(
-    scope: str,
+    scope: ConfigScope,
     agent: str,
     interaction: RuntimeInteraction,
     parsed: ParsedArgs | None = None,
@@ -142,14 +142,14 @@ def configure_inherited_config(
 
 def _configure_scope(
     scope_context: _ConfigScopeContext,
-    scope: str,
+    scope: ConfigScope,
     source_draft: RunConfigDraft | None = None,
     parsed: ParsedArgs | None = None,
 ) -> None:
     current_source = source_draft
     current_parsed = parsed
     while True:
-        config, inherited, title = _scope_config(
+        config, inherited = _scope_config(
             scope_context.store, scope_context.directory_path, scope
         )
         source = current_source
@@ -172,7 +172,6 @@ def _configure_scope(
             draft.pending_extension_mounts = source.pending_extension_mounts
             draft.pending_docker_socket = source.pending_docker_socket
         draft.scope = scope
-        draft.scope_title = title
         draft.scope_config_exists = _scope_config_exists(
             scope_context.store, scope_context.directory_path, scope_context.agent
         )
@@ -206,12 +205,12 @@ def _configure_scope(
 def _scope_config(
     store: SettingsStore,
     directory_path: Path,
-    scope: str,
-) -> tuple[_ProjectConfig, _ProjectConfig, str]:
-    if scope == "global":
+    scope: ConfigScope,
+) -> tuple[ProjectConfig, ProjectConfig]:
+    if scope == ConfigScope.GLOBAL:
         config = store.load_global()
-        return config, _ProjectConfig(path=config.path), "global configuration"
-    if scope == "tree":
+        return config, ProjectConfig(path=config.path)
+    if scope == ConfigScope.TREE:
         config = store.load_tree(directory_path)
         inherited = merge_project_configs(
             [
@@ -220,37 +219,37 @@ def _scope_config(
             ],
             directory_path,
         )
-        return config, inherited, "directory tree configuration"
+        return config, inherited
     config = store.load_project(directory_path)
     inherited = load_effective_project_config(
         store,
         directory_path,
-        _ProjectConfig(path=str(directory_path)),
+        ProjectConfig(path=str(directory_path)),
     )
-    return config, inherited, "container config"
+    return config, inherited
 
 
 def _scope_config_exists(
     store: SettingsStore,
     directory_path: Path,
     agent: str,
-) -> dict[str, bool]:
+) -> dict[ConfigScope, bool]:
     return {
-        "project": agent in store.load_project(directory_path).agents,
-        "global": agent in store.load_global().agents,
-        "tree": agent in store.load_tree(directory_path).agents,
+        ConfigScope.PROJECT: agent in store.load_project(directory_path).agents,
+        ConfigScope.GLOBAL: agent in store.load_global().agents,
+        ConfigScope.TREE: agent in store.load_tree(directory_path).agents,
     }
 
 
 def _save_scope_config(
     store: SettingsStore,
     directory_path: Path,
-    scope: str,
-    config: _ProjectConfig,
+    scope: ConfigScope,
+    config: ProjectConfig,
 ) -> None:
-    if scope == "global":
+    if scope == ConfigScope.GLOBAL:
         store.save_global(config)
-    elif scope == "tree":
+    elif scope == ConfigScope.TREE:
         store.save_tree(directory_path, config)
     else:
         store.save_project(directory_path, config)
@@ -281,7 +280,7 @@ def _unknown_agent_message(
 
 def _remove_missing_extensions(
     agent: str,
-    project_cfg: _ProjectConfig,
+    project_cfg: ProjectConfig,
     extensions: dict[str, ExtensionMetadata],
 ) -> None:
     agent_cfg = project_cfg.agents.get(agent)

@@ -6,7 +6,7 @@ from aicage.config.config_store import SettingsStore
 from aicage.config.context import ConfigContext
 from aicage.config.extensions.loader import ExtensionMetadata
 from aicage.config.image_refs import default_extended_image_ref, local_image_ref
-from aicage.config.project_config import AgentConfig, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.constants import (
     DEFAULT_EXTENDED_IMAGE_NAME,
     IMAGE_REGISTRY,
@@ -89,7 +89,7 @@ class ImageSelectionTests(TestCase):
             )
             context = ConfigContext(
                 store=store,
-                project_cfg=_ProjectConfig(path=str(project_path), agents={}),
+                project_cfg=ProjectConfig(path=str(project_path), agents={}),
                 agents=agents,
                 bases=bases,
                 extensions=self._extensions,
@@ -183,7 +183,7 @@ class ImageSelectionTests(TestCase):
     def test_select_agent_image_raises_when_agent_missing(self) -> None:
         context = ConfigContext(
             store=mock.Mock(spec=SettingsStore),
-            project_cfg=_ProjectConfig(path="/test-tmp/project", agents={}),
+            project_cfg=ProjectConfig(path="/test-tmp/project", agents={}),
             agents={},
             bases={},
             extensions=self._extensions,

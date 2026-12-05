@@ -5,6 +5,7 @@ from textual.message import Message
 from textual.widgets import Button, Header, SelectionList, Static
 from textual.widgets.selection_list import Selection
 
+from aicage.cli_types import ConfigScope
 from aicage.config.context import ConfigContext
 from aicage.config.run_config_draft import RunConfigDraft
 
@@ -47,8 +48,6 @@ from ._shares import (
 
 class Overview(Container):
     _CONTEXT_LABEL_WIDTH = 8
-    _GLOBAL_SCOPE_TITLE = "global configuration"
-    _TREE_SCOPE_TITLE = "directory tree configuration"
 
     class AcceptRequested(Message):
         pass
@@ -70,7 +69,7 @@ class Overview(Container):
             super().__init__()
 
     class ScopeChangeRequested(Message):
-        def __init__(self, scope: str) -> None:
+        def __init__(self, scope: ConfigScope) -> None:
             self.scope = scope
             super().__init__()
 
@@ -91,14 +90,12 @@ class Overview(Container):
         agent: str,
         project_path: str,
         state: OverviewState,
-        scope_title: str = "container config",
-        scope: str = "project",
+        scope: ConfigScope = ConfigScope.PROJECT,
     ) -> None:
         super().__init__(id="overview_root")
         self._agent = agent
         self._project_path = project_path
         self._state = state
-        self._scope_title = scope_title
         self._scope = scope
 
     def compose(self) -> ComposeResult:
@@ -126,7 +123,7 @@ class Overview(Container):
                     Vertical(
                         *share_widgets(
                             self._state,
-                            self._scope in {"global", "tree"},
+                            self._scope in {ConfigScope.GLOBAL, ConfigScope.TREE},
                         ),
                         id="shares_overview",
                     ),
@@ -179,9 +176,9 @@ class Overview(Container):
             if not isinstance(selection_value, str):
                 return
             scope = (
-                selection_value
+                ConfigScope(selection_value)
                 if selection_value in event.selection_list.selected
-                else "project"
+                else ConfigScope.PROJECT
             )
             self.post_message(self.ScopeChangeRequested(scope))
             return
@@ -210,7 +207,7 @@ class Overview(Container):
     def refresh_from(self, draft: RunConfigDraft, context: ConfigContext) -> None:
         effective_agent_cfg = draft.effective_agent_cfg
         built_in_shares = shares_values(draft, context).built_in_shares
-        if self._scope in {"global", "tree"}:
+        if self._scope in {ConfigScope.GLOBAL, ConfigScope.TREE}:
             built_in_shares = [
                 item
                 for item in built_in_shares
@@ -236,7 +233,11 @@ class Overview(Container):
             "Docker Args",
             extras_summary(extras_values(draft)),
         )
-        refresh_shares(self, self._state, self._scope in {"global", "tree"})
+        refresh_shares(
+            self,
+            self._state,
+            self._scope in {ConfigScope.GLOBAL, ConfigScope.TREE},
+        )
         self._refresh_docker()
 
     def apply_shell_width(self, viewport_width: int) -> None:
@@ -282,14 +283,18 @@ class Overview(Container):
             )
         ]
 
-    def refresh_scope(self, scope: str) -> None:
+    def refresh_scope(self, scope: ConfigScope) -> None:
         self._scope = scope
         selection_list = self.query_one("#scope_overview_list", SelectionList)
         selection_list.clear_options()
         selection_list.add_options(
             [
-                Selection("Global", "global", scope == "global"),
-                Selection("Directory tree", "tree", scope == "tree"),
+                Selection("Global", ConfigScope.GLOBAL, scope == ConfigScope.GLOBAL),
+                Selection(
+                    "Directory tree",
+                    ConfigScope.TREE,
+                    scope == ConfigScope.TREE,
+                ),
             ]
         )
 
@@ -297,12 +302,12 @@ class Overview(Container):
         return self.query_one(f"#{section_id}", Button)
 
     def _scope_banner(self) -> Static | None:
-        if self._scope_title == self._GLOBAL_SCOPE_TITLE:
+        if self._scope is ConfigScope.GLOBAL:
             return Static(
                 "GLOBAL CONFIGURATION\nChanges apply to every project.",
                 classes="scope_banner",
             )
-        if self._scope_title == self._TREE_SCOPE_TITLE:
+        if self._scope is ConfigScope.TREE:
             return Static(
                 "DIRECTORY TREE CONFIGURATION\n"
                 "Changes apply to this directory and all descendant directories/projects.",

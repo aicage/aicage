@@ -4,14 +4,14 @@ from pathlib import Path
 from aicage.runtime.mounts.shares import deduplicate_share_values
 
 from .config_store import SettingsStore
-from .project_config import AgentConfig, _AgentMounts, _ProjectConfig
+from .project_config import AgentConfig, ProjectConfig, _AgentMounts
 
 
 def load_effective_project_config(
     store: SettingsStore,
     project_path: Path,
-    local_config: _ProjectConfig,
-) -> _ProjectConfig:
+    local_config: ProjectConfig,
+) -> ProjectConfig:
     configs = [store.load_global()]
     configs.extend(
         store.load_tree(path)
@@ -21,10 +21,10 @@ def load_effective_project_config(
 
 
 def merge_project_configs(
-    configs: list[_ProjectConfig],
+    configs: list[ProjectConfig],
     project_path: Path,
-) -> _ProjectConfig:
-    result = _ProjectConfig(path=str(project_path))
+) -> ProjectConfig:
+    result = ProjectConfig(path=str(project_path))
     for config in configs:
         for agent, agent_config in config.agents.items():
             result.agents[agent] = _merge_agent_configs(

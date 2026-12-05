@@ -4,7 +4,8 @@ from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage.cli import _remove_config as remove_config
-from aicage.config.project_config import AgentConfig, _ProjectConfig
+from aicage.cli_types import ConfigScope
+from aicage.config.project_config import AgentConfig, ProjectConfig
 
 
 class RemoveConfigTests(TestCase):
@@ -19,7 +20,7 @@ class RemoveConfigTests(TestCase):
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             ):
-                remove_config.remove_agent_config("codex")
+                remove_config.remove_agent_config("codex", ConfigScope.PROJECT)
 
         output = stdout.getvalue()
         self.assertIn("Project config not found:", output)
@@ -29,7 +30,7 @@ class RemoveConfigTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             config_path = Path(tmp_dir) / "project.yml"
             config_path.write_text("agents: {}", encoding="utf-8")
-            project_cfg = _ProjectConfig(path=tmp_dir, agents={})
+            project_cfg = ProjectConfig(path=tmp_dir, agents={})
             store = mock.Mock()
             store.project_config_path.return_value = config_path
             store.load_project.return_value = project_cfg
@@ -39,7 +40,7 @@ class RemoveConfigTests(TestCase):
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             ):
-                remove_config.remove_agent_config("codex")
+                remove_config.remove_agent_config("codex", ConfigScope.PROJECT)
 
         output = stdout.getvalue()
         self.assertIn("Agent config not found:", output)
@@ -50,7 +51,7 @@ class RemoveConfigTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             config_path = Path(tmp_dir) / "project.yml"
             config_path.write_text("agents: {codex: {}}", encoding="utf-8")
-            project_cfg = _ProjectConfig(
+            project_cfg = ProjectConfig(
                 path=tmp_dir, agents={"codex": AgentConfig(base="ubuntu")}
             )
             store = mock.Mock()
@@ -62,7 +63,7 @@ class RemoveConfigTests(TestCase):
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             ):
-                remove_config.remove_agent_config("codex")
+                remove_config.remove_agent_config("codex", ConfigScope.PROJECT)
 
         output = stdout.getvalue()
         self.assertIn("Agent config removed:", output)
@@ -74,7 +75,7 @@ class RemoveConfigTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             config_path = Path(tmp_dir) / "global.yml"
             config_path.touch()
-            config = _ProjectConfig(path="/", agents={"codex": AgentConfig()})
+            config = ProjectConfig(path="/", agents={"codex": AgentConfig()})
             store = mock.Mock()
             store.global_config_path.return_value = config_path
             store.load_global.return_value = config
@@ -84,7 +85,7 @@ class RemoveConfigTests(TestCase):
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO),
             ):
-                remove_config.remove_agent_config("codex", "global")
+                remove_config.remove_agent_config("codex", ConfigScope.GLOBAL)
 
         store.save_global.assert_called_once_with(config)
         self.assertEqual({}, config.agents)
@@ -93,7 +94,7 @@ class RemoveConfigTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             config_path = Path(tmp_dir) / "tree.yml"
             config_path.touch()
-            config = _ProjectConfig(path="/test", agents={"codex": AgentConfig()})
+            config = ProjectConfig(path="/test", agents={"codex": AgentConfig()})
             store = mock.Mock()
             store.tree_config_path.return_value = config_path
             store.load_tree.return_value = config
@@ -103,7 +104,7 @@ class RemoveConfigTests(TestCase):
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO),
             ):
-                remove_config.remove_agent_config("codex", "tree")
+                remove_config.remove_agent_config("codex", ConfigScope.TREE)
 
         store.save_tree.assert_called_once()
         self.assertEqual({}, config.agents)

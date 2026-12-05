@@ -4,7 +4,7 @@ from unittest import TestCase, mock
 
 from aicage.config import _inheritance as inheritance
 from aicage.config.config_store import SettingsStore
-from aicage.config.project_config import AgentConfig, _AgentMounts, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig, _AgentMounts
 
 
 class InheritanceTests(TestCase):
@@ -29,7 +29,7 @@ class InheritanceTests(TestCase):
             ):
                 store = SettingsStore()
                 store.save_global(
-                    _ProjectConfig(
+                    ProjectConfig(
                         path="/",
                         agents={
                             "codex": AgentConfig(
@@ -43,7 +43,7 @@ class InheritanceTests(TestCase):
                 )
                 store.save_tree(
                     outer_tree_path,
-                    _ProjectConfig(
+                    ProjectConfig(
                         path=str(outer_tree_path),
                         agents={
                             "codex": AgentConfig(
@@ -57,7 +57,7 @@ class InheritanceTests(TestCase):
                 )
                 store.save_tree(
                     inner_tree_path,
-                    _ProjectConfig(
+                    ProjectConfig(
                         path=str(inner_tree_path),
                         agents={
                             "codex": AgentConfig(
@@ -71,7 +71,7 @@ class InheritanceTests(TestCase):
                 )
                 store.save_tree(
                     project_path,
-                    _ProjectConfig(
+                    ProjectConfig(
                         path=str(project_path),
                         agents={
                             "codex": AgentConfig(
@@ -85,7 +85,7 @@ class InheritanceTests(TestCase):
                 config = inheritance.load_effective_project_config(
                     store,
                     project_path,
-                    _ProjectConfig(
+                    ProjectConfig(
                         path=str(project_path),
                         agents={
                             "codex": AgentConfig(
@@ -116,7 +116,7 @@ class InheritanceTests(TestCase):
     def test_merge_project_configs_allows_local_mount_overrides(self) -> None:
         config = inheritance.merge_project_configs(
             [
-                _ProjectConfig(
+                ProjectConfig(
                     path="/",
                     agents={
                         "codex": AgentConfig(
@@ -124,7 +124,7 @@ class InheritanceTests(TestCase):
                         )
                     },
                 ),
-                _ProjectConfig(
+                ProjectConfig(
                     path="/project",
                     agents={
                         "codex": AgentConfig(
@@ -142,10 +142,10 @@ class InheritanceTests(TestCase):
     def test_merge_project_configs_keeps_inherited_share_access_mode(self) -> None:
         config = inheritance.merge_project_configs(
             [
-                _ProjectConfig(
+                ProjectConfig(
                     path="/", agents={"codex": AgentConfig(shares=["data:ro"])}
                 ),
-                _ProjectConfig(
+                ProjectConfig(
                     path="/project", agents={"codex": AgentConfig(shares=["data"])}
                 ),
             ],
@@ -172,13 +172,13 @@ class InheritanceTests(TestCase):
                 store = SettingsStore()
                 project_path = Path(tmp_dir) / "workspace" / "project"
                 store.save_global(
-                    _ProjectConfig(
+                    ProjectConfig(
                         path="/", agents={"codex": AgentConfig(base="ubuntu")}
                     )
                 )
                 store.save_tree(
                     project_path.parent,
-                    _ProjectConfig(
+                    ProjectConfig(
                         path=str(project_path.parent),
                         agents={"codex": AgentConfig(extensions=["gh"])},
                     ),
@@ -186,7 +186,7 @@ class InheritanceTests(TestCase):
                 config = inheritance.load_effective_project_config(
                     store,
                     project_path,
-                    _ProjectConfig(
+                    ProjectConfig(
                         path=str(project_path),
                         agents={"codex": AgentConfig(shares=["data"])},
                     ),
@@ -199,7 +199,7 @@ class InheritanceTests(TestCase):
     def test_merge_project_configs(self) -> None:
         config = inheritance.merge_project_configs(
             [
-                _ProjectConfig(
+                ProjectConfig(
                     path="/",
                     agents={
                         "codex": AgentConfig(
@@ -210,7 +210,7 @@ class InheritanceTests(TestCase):
                         )
                     },
                 ),
-                _ProjectConfig(
+                ProjectConfig(
                     path="/project",
                     agents={
                         "codex": AgentConfig(

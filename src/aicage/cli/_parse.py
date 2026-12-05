@@ -1,16 +1,13 @@
 import argparse
 import sys
 from collections.abc import Sequence
-from typing import Literal
 
 from aicage import __version__
 from aicage._logging import get_logger
+from aicage.cli._config_parse import parse_config_command
 from aicage.cli._errors import CliError
 from aicage.cli_types import (
     CliArgs,
-    ConfigInfoArgs,
-    ConfigRemoveArgs,
-    ConfigScope,
     ConfigUpdateArgs,
     ParsedArgs,
 )
@@ -18,8 +15,6 @@ from aicage.config.agent.loader import load_agents
 from aicage.config.base.loader import load_bases
 from aicage.config.errors import ConfigError
 
-_MAX_CONFIG_TOKENS = 3
-_INLINE_CONFIG_UPDATE_TOKENS = 2
 _DRY_RUN_OPTION = "--dry-run"
 _MENU_OPTION = "--menu"
 _DOCKER_OPTION = "--docker"
@@ -46,11 +41,6 @@ _OPTIONS_WITH_VALUES: set[str] = {
     _GPG_OPTION,
 }
 _TOGGLE_OPTIONS: set[str] = {_DOCKER_OPTION, _GIT_OPTION, _SSH_OPTION, _GPG_OPTION}
-_ConfigAction = Literal["info", "remove", "global", "tree"]
-
-_CONFIG_ACTION_ALIASES: dict[str, _ConfigAction] = {
-    "print": "info",
-}
 
 
 def parse_cli(argv: Sequence[str]) -> CliArgs:
@@ -201,7 +191,7 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
 
     if opts.config is not None:
         config_tokens: list[str] = opts.config
-        parsed_config = _parse_config_command(config_tokens, opts, remaining, post_argv)
+        parsed_config = parse_config_command(config_tokens, opts, remaining, post_argv)
         if (
             isinstance(parsed_config, ConfigUpdateArgs)
             and not sys.stdin.isatty()
@@ -287,171 +277,6 @@ def _split_before_agent_args(
 
 def _is_agent_token(token: str) -> bool:
     return not token.startswith("-") and "=" not in token
-
-
-def _normalize_config_action(action: str) -> _ConfigAction:
-    match _CONFIG_ACTION_ALIASES.get(action, action):
-        case "info" | "remove" | "global" | "tree" as normalized:
-            return normalized
-        case _:
-            raise CliError(f"Unknown config action: {action}")
-
-
-def _parse_config_command(
-    config_tokens: list[str],
-    opts: argparse.Namespace,
-    remaining: list[str],
-    post_argv: list[str] | None,
-) -> CliArgs:
-    if not config_tokens:
-        config_tokens = ["info"]
-    if len(config_tokens) > _MAX_CONFIG_TOKENS:
-        raise CliError("Too many values for --config.")
-    raw_action = config_tokens[0]
-    config_action = _normalize_config_action(raw_action)
-    if _is_config_update(config_action, config_tokens, post_argv):
-        if post_argv is None or len(post_argv) != 1:
-            raise CliError(
-                "Configuration updates require exactly one agent after '--'."
-            )
-        update_scope = _config_scope(config_action)
-        if update_scope is None:
-            raise CliError("Configuration updates require a global or tree scope.")
-        return _config_update_args(
-            opts, " ".join(remaining).strip(), post_argv[0], update_scope
-        )
-    if (
-        config_action in {"global", "tree"}
-        and len(config_tokens) == 1
-        and post_argv is None
-        and len(remaining) == 1
-    ):
-        scope: ConfigScope = "global" if config_action == "global" else "tree"
-        return _config_update_args(opts, "", remaining[0], scope)
-    if (
-        remaining
-        or post_argv
-        or opts.docker
-        or opts.acp_wsl
-        or opts.base is not None
-        or opts.dry_run
-        or opts.share
-        or opts.extension
-        or opts.git is not None
-        or opts.ssh is not None
-        or opts.gpg is not None
-        or opts.menu != "ui"
-    ) and not _is_inline_config_update(
-        config_action, config_tokens, remaining, post_argv
-    ):
-        raise CliError("No additional arguments are allowed with --config.")
-    if config_action == "remove":
-        remove_agent, remove_scope = _remove_config_target(config_tokens[1:])
-        return ConfigRemoveArgs(remove_agent, remove_scope)
-    config_agent, config_scope = _config_target(config_action, config_tokens)
-    if config_action == "info":
-        return ConfigInfoArgs(config_scope)
-    if config_agent is None:
-        raise CliError(f"An agent is required with '--config {config_action}'.")
-    return _config_update_args(opts, "", config_agent, config_action)
-
-
-def _config_update_args(
-    opts: argparse.Namespace,
-    docker_args: str,
-    agent: str,
-    scope: ConfigScope,
-) -> ConfigUpdateArgs:
-    if opts.dry_run:
-        raise CliError("--dry-run cannot be used when updating configuration.")
-    if opts.acp_wsl:
-        raise CliError("--acp-wsl cannot be used when updating configuration.")
-    return ConfigUpdateArgs(
-        opts.dry_run,
-        docker_args,
-        agent,
-        [],
-        opts.docker,
-        opts.share,
-        opts.menu,
-        extensions=opts.extension,
-        git=opts.git,
-        ssh=opts.ssh,
-        gpg=opts.gpg,
-        base=opts.base,
-        scope=scope,
-    )
-
-
-def _is_config_update(
-    config_action: _ConfigAction,
-    config_tokens: list[str],
-    post_argv: list[str] | None,
-) -> bool:
-    return (
-        config_action in {"global", "tree"}
-        and len(config_tokens) == 1
-        and post_argv is not None
-    )
-
-
-def _is_inline_config_update(
-    config_action: _ConfigAction,
-    config_tokens: list[str],
-    remaining: list[str],
-    post_argv: list[str] | None,
-) -> bool:
-    return (
-        config_action in {"global", "tree"}
-        and len(config_tokens) == _INLINE_CONFIG_UPDATE_TOKENS
-        and not remaining
-        and post_argv is None
-    )
-
-
-def _config_target(
-    config_action: _ConfigAction,
-    config_tokens: list[str],
-) -> tuple[str | None, ConfigScope | None]:
-    values = config_tokens[1:]
-    if config_action in {"global", "tree"}:
-        if len(values) != 1:
-            raise CliError(f"An agent is required with '--config {config_action}'.")
-        return values[0], None
-    if config_action == "info":
-        return _info_config_target(values)
-    return _remove_config_target(values)
-
-
-def _info_config_target(values: list[str]) -> tuple[None, ConfigScope | None]:
-    if not values:
-        return None, None
-    scope = _config_scope(values[0]) if len(values) == 1 else None
-    if scope is not None:
-        return None, scope
-    raise CliError("Use '--config info [global|tree]'.")
-
-
-def _remove_config_target(values: list[str]) -> tuple[str, ConfigScope | None]:
-    usage = "Use '--config remove <agent>' or '--config remove <global|tree> <agent>'."
-    if not values:
-        raise CliError(usage)
-    scope = _config_scope(values[0])
-    if scope is None:
-        if len(values) == 1:
-            return values[0], None
-        raise CliError(usage)
-    if len(values) == _MAX_CONFIG_TOKENS - 1:
-        return values[1], scope
-    raise CliError(usage)
-
-
-def _config_scope(value: str) -> ConfigScope | None:
-    if value == "global":
-        return "global"
-    if value == "tree":
-        return "tree"
-    return None
 
 
 def _parse_agent_section(

@@ -4,7 +4,7 @@ from unittest import IsolatedAsyncioTestCase, TestCase, mock
 
 from textual.widgets import SelectionList
 
-from aicage.cli_types import ParsedArgs
+from aicage.cli_types import ConfigScope, ParsedArgs
 from aicage.config.project_config import AgentConfig
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu.scope_change import ConfigScopeChange
@@ -58,15 +58,15 @@ class ConfigAppTests(TestCase):
         self.assertEqual(1, len(widgets))
         self.assertIsInstance(widgets[0], Overview)
 
-    def test_init_sets_container_config_subtitle(self) -> None:
+    def test_init_sets_project_config_subtitle(self) -> None:
         app = _build_app()
 
-        self.assertEqual("container config", app.sub_title)
+        self.assertEqual("project configuration", app.sub_title)
 
     def test_init_marks_auto_git_mounts_pending_for_new_global_configuration(
         self,
     ) -> None:
-        app = _build_app(scope="global", scope_config_exists=False)
+        app = _build_app(scope=ConfigScope.GLOBAL, scope_config_exists=False)
 
         self.assertEqual(
             {"gitconfig", "gitroot"},
@@ -80,7 +80,7 @@ class ConfigAppTests(TestCase):
     def test_on_overview_host_access_changed_saves_value_and_marks_new_access_pending(
         self,
     ) -> None:
-        app = _build_app(scope="global")
+        app = _build_app(scope=ConfigScope.GLOBAL)
 
         app.on_overview_host_access_changed(
             Overview.HostAccessChanged(
@@ -92,7 +92,7 @@ class ConfigAppTests(TestCase):
         self.assertEqual({"gitconfig"}, app._draft.pending_git_mounts)
 
     def test_on_overview_host_access_changed_marks_auto_value_pending(self) -> None:
-        app = _build_app(scope="global")
+        app = _build_app(scope=ConfigScope.GLOBAL)
         app._draft.agent_cfg.mounts.gitconfig = False
 
         app.on_overview_host_access_changed(
@@ -105,7 +105,7 @@ class ConfigAppTests(TestCase):
         self.assertEqual({"gitconfig"}, app._draft.pending_git_mounts)
 
     def test__pending_git_shares_uses_pathless_values(self) -> None:
-        app = _build_app(scope="global")
+        app = _build_app(scope=ConfigScope.GLOBAL)
         app._draft.agent_cfg.mounts.ssh = True
         app._draft.pending_credential_mounts.add("ssh")
 
@@ -131,7 +131,7 @@ class ConfigAppTests(TestCase):
         )
 
     def test__pending_git_shares_labels_auto_values(self) -> None:
-        app = _build_app(scope="global")
+        app = _build_app(scope=ConfigScope.GLOBAL)
         app._draft.pending_credential_mounts.add("ssh")
 
         shares = app._pending_mount_shares(
@@ -293,15 +293,15 @@ class ConfigAppTests(TestCase):
 
         with mock.patch.object(app, "_change_scope") as change_scope_mock:
             app.on_overview_scope_change_requested(
-                Overview.ScopeChangeRequested("global")
+                Overview.ScopeChangeRequested(ConfigScope.GLOBAL)
             )
 
-        change_scope_mock.assert_called_once_with("global")
+        change_scope_mock.assert_called_once_with(ConfigScope.GLOBAL)
 
     def test_change_scope_finishes_with_requested_scope(self) -> None:
         app = _build_app()
         overview = mock.Mock()
-        app._draft.scope_config_exists = {"global": False}
+        app._draft.scope_config_exists = {ConfigScope.GLOBAL: False}
 
         with (
             mock.patch.object(app, "_overview", return_value=overview),
@@ -311,12 +311,12 @@ class ConfigAppTests(TestCase):
             _call_work_async(app, "_change_scope", "global")
 
         apply_mock.assert_called_once_with()
-        finish_mock.assert_called_once_with(ConfigScopeChange("global"))
+        finish_mock.assert_called_once_with(ConfigScopeChange(ConfigScope.GLOBAL))
 
     def test_change_scope_restores_current_scope_when_replacement_cancels(self) -> None:
         app = _build_app()
         overview = mock.Mock()
-        app._draft.scope_config_exists = {"global": True}
+        app._draft.scope_config_exists = {ConfigScope.GLOBAL: True}
 
         with (
             mock.patch.object(app, "_overview", return_value=overview),
@@ -422,7 +422,7 @@ class ConfigAppTests(TestCase):
     def test_confirm_undecided_built_in_shares_preserves_confirmed_auto_git_mount(
         self,
     ) -> None:
-        app = _build_app(scope="global")
+        app = _build_app(scope=ConfigScope.GLOBAL)
         app._draft.pending_git_mounts.add("gitconfig")
         auto_git_mount = BuiltInShareValue(
             BuiltInShareSource.GIT_SUPPORT,
@@ -679,7 +679,7 @@ def _build_app(
     agent_cfg: AgentConfig | None = None,
     built_in_shares: list[BuiltInShareValue] | None = None,
     git: bool | None = None,
-    scope: str = "project",
+    scope: ConfigScope | str = ConfigScope.PROJECT,
     scope_config_exists: bool = True,
 ) -> _config_app.ConfigApp:
     with mock.patch(
@@ -691,6 +691,7 @@ def _build_app(
             ParsedArgs(False, "", "codex", [], False, [], git=git),
             project_path=Path.cwd(),
         )
-        draft.scope = scope
-        draft.scope_config_exists = {scope: scope_config_exists}
+        config_scope = ConfigScope(scope)
+        draft.scope = config_scope
+        draft.scope_config_exists = {config_scope: scope_config_exists}
         return _config_app.ConfigApp(draft, _build_context(), ExecutionReporter())

@@ -3,7 +3,7 @@ from unittest import TestCase, mock
 
 from aicage.cli_types import ParsedArgs
 from aicage.config.context import ConfigContext
-from aicage.config.project_config import AgentConfig, _AgentMounts, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig, _AgentMounts
 from aicage.paths import HOST_DOCKER_SOCKET_PATH
 from aicage.runtime.docker_args.resolve.resolver_types import MountRequest
 from aicage.runtime.docker_args.resolvers.docker_socket import resolve
@@ -119,7 +119,7 @@ class DockerSocketMountTests(TestCase):
 
 
 def _build_context(agent_cfg: AgentConfig) -> ConfigContext:
-    project_cfg = _ProjectConfig(path="/test-tmp/project", agents={"codex": agent_cfg})
+    project_cfg = ProjectConfig(path="/test-tmp/project", agents={"codex": agent_cfg})
     return ConfigContext(
         store=mock.Mock(),
         project_cfg=project_cfg,
