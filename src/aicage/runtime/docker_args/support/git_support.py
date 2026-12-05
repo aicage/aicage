@@ -48,33 +48,6 @@ def _resolve_git_path(command: list[str], project_path: Path) -> Path | None:
     return Path(value).resolve()
 
 
-def _git_support_prompt_items(
-    project_path: Path,
-    mounts_cfg: _MountPrefs,
-) -> list[tuple[str, str]]:
-    git_items: list[tuple[str, str]] = []
-
-    git_config = resolve_git_config_path()
-    if git_config and git_config.exists() and mounts_cfg.gitconfig is None:
-        git_items.append(
-            (
-                MOUNT_GITCONFIG_KEY,
-                f"Git config (name/email): {git_config}",
-            )
-        )
-
-    git_root = resolve_git_root(project_path)
-    if git_root and git_root != project_path and mounts_cfg.gitroot is None:
-        git_items.append(
-            (
-                MOUNT_GITROOT_KEY,
-                f"Git root (repository access): {git_root}",
-            )
-        )
-
-    return git_items
-
-
 def git_mount_defaults(
     project_path: Path,
     mounts_cfg: _MountPrefs,
@@ -95,14 +68,11 @@ def git_mount_defaults(
 
 
 def _detected_git_mounts(project_path: Path) -> set[str]:
-    return {
-        key
-        for key, _description in _git_support_prompt_items(
-            project_path, _UnsetMountPrefs()
-        )
-    }
-
-
-class _UnsetMountPrefs:
-    gitconfig: bool | None = None
-    gitroot: bool | None = None
+    mounts: set[str] = set()
+    git_config = resolve_git_config_path()
+    if git_config and git_config.exists():
+        mounts.add(MOUNT_GITCONFIG_KEY)
+    git_root = resolve_git_root(project_path)
+    if git_root and git_root != project_path:
+        mounts.add(MOUNT_GITROOT_KEY)
+    return mounts
