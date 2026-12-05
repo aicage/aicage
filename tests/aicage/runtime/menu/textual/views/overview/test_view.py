@@ -5,7 +5,7 @@ from textual.app import App, ComposeResult
 from textual.containers import Horizontal
 from textual.widgets import Button, SelectionList, Static
 
-from aicage.cli_types import ParsedArgs
+from aicage.cli_types import ConfigScope, ParsedArgs
 from aicage.config.project_config import AgentConfig
 from aicage.runtime.menu.textual._models import (
     BuiltInShareSource,
@@ -117,7 +117,9 @@ class OverviewTests(TestCase):
 
     def test_on_button_pressed_cycles_credential_value(self) -> None:
         state = OverviewState(None, [], [], False, credential_values={"ssh": None})
-        overview = Overview("codex", "/test-tmp/project", state, scope="global")
+        overview = Overview(
+            "codex", "/test-tmp/project", state, scope=ConfigScope.GLOBAL
+        )
         event = mock.Mock()
         event.button.id = "credential_mount_ssh"
 
@@ -281,7 +283,7 @@ class OverviewTests(TestCase):
         selection_list = mock.Mock()
 
         with mock.patch.object(overview, "query_one", return_value=selection_list):
-            overview.refresh_scope("global")
+            overview.refresh_scope(ConfigScope.GLOBAL)
 
         self.assertEqual("global", overview._scope)
         selection_list.clear_options.assert_called_once_with()
@@ -362,7 +364,7 @@ class OverviewTests(TestCase):
             "codex",
             "/test-tmp/project",
             OverviewState(None, [], [], False),
-            scope="global",
+            scope=ConfigScope.GLOBAL,
         )
         shell = mock.Mock()
         shell.styles = mock.Mock()

@@ -3,6 +3,7 @@ from unittest import TestCase
 from aicage.cli_types import (
     ConfigInfoArgs,
     ConfigRemoveArgs,
+    ConfigScope,
     ConfigUpdateArgs,
     ParsedArgs,
 )
@@ -33,5 +34,7 @@ class ParsedArgsTests(TestCase):
         self.assertEqual("codex", ConfigRemoveArgs("codex", None).agent)
         self.assertEqual(
             "global",
-            ConfigUpdateArgs(False, "", "codex", [], False, [], scope="global").scope,
+            ConfigUpdateArgs(
+                False, "", "codex", [], False, [], scope=ConfigScope.GLOBAL
+            ).scope,
         )

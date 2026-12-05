@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage.cli import _info_config as info_config
+from aicage.cli_types import ConfigScope
 from aicage.config.project_config import _PROJECT_AGENTS_KEY
 
 
@@ -61,7 +62,7 @@ class InfoConfigTests(TestCase):
                 mock.patch("aicage.cli._info_config.SettingsStore", return_value=store),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             ):
-                info_config.info_project_config("global")
+                info_config.info_project_config(ConfigScope.GLOBAL)
 
         self.assertIn("Global config path:", stdout.getvalue())
         self.assertIn(str(config_path), stdout.getvalue())

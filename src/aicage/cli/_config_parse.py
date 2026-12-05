@@ -22,8 +22,8 @@ class _ConfigAction(StrEnum):
 
 
 _CONFIG_ACTION_SCOPES: dict[_ConfigAction, ConfigScope] = {
-    _ConfigAction.GLOBAL: "global",
-    _ConfigAction.TREE: "tree",
+    _ConfigAction.GLOBAL: ConfigScope.GLOBAL,
+    _ConfigAction.TREE: ConfigScope.TREE,
 }
 
 _CONFIG_ACTION_ALIASES: dict[str, _ConfigAction] = {
@@ -55,7 +55,7 @@ def parse_config_command(
             _CONFIG_ACTION_SCOPES[config_action],
         )
     if (
-        config_action in {"global", "tree"}
+        config_action in _CONFIG_ACTION_SCOPES
         and len(config_tokens) == 1
         and post_argv is None
         and len(remaining) == 1

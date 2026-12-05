@@ -2,6 +2,7 @@ from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage.cli._config_scope import _ConfigLocation, config_location
+from aicage.cli_types import ConfigScope
 
 
 class ConfigScopeTests(TestCase):
@@ -19,7 +20,7 @@ class ConfigScopeTests(TestCase):
         store = mock.Mock()
         store.global_config_path.return_value = path
 
-        result = config_location(store, Path("project"), "global")
+        result = config_location(store, Path("project"), ConfigScope.GLOBAL)
 
         self.assertEqual(_ConfigLocation(path, "Global"), result)
 
@@ -29,7 +30,7 @@ class ConfigScopeTests(TestCase):
         store = mock.Mock()
         store.tree_config_path.return_value = path
 
-        result = config_location(store, project_path, "tree")
+        result = config_location(store, project_path, ConfigScope.TREE)
 
         self.assertEqual(_ConfigLocation(path, "Directory tree"), result)
         store.tree_config_path.assert_called_once_with(project_path)

@@ -1,8 +1,16 @@
 from dataclasses import dataclass, field
+from enum import StrEnum
 from typing import Literal
 
 MenuMode = Literal["ui", "none"]
-ConfigScope = Literal["global", "tree"]
+
+
+class ConfigScope(StrEnum):
+    PROJECT = "project"
+    GLOBAL = "global"
+    TREE = "tree"
+
+
 ConfigLabel = Literal["Global", "Directory tree", "Project"]
 
 

@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage.cli import _remove_config as remove_config
+from aicage.cli_types import ConfigScope
 from aicage.config.project_config import AgentConfig, _ProjectConfig
 
 
@@ -84,7 +85,7 @@ class RemoveConfigTests(TestCase):
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO),
             ):
-                remove_config.remove_agent_config("codex", "global")
+                remove_config.remove_agent_config("codex", ConfigScope.GLOBAL)
 
         store.save_global.assert_called_once_with(config)
         self.assertEqual({}, config.agents)
@@ -103,7 +104,7 @@ class RemoveConfigTests(TestCase):
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO),
             ):
-                remove_config.remove_agent_config("codex", "tree")
+                remove_config.remove_agent_config("codex", ConfigScope.TREE)
 
         store.save_tree.assert_called_once()
         self.assertEqual({}, config.agents)

@@ -16,8 +16,8 @@ def config_location(
     project_path: Path,
     scope: ConfigScope | None,
 ) -> _ConfigLocation:
-    if scope == "global":
+    if scope == ConfigScope.GLOBAL:
         return _ConfigLocation(store.global_config_path(), "Global")
-    if scope == "tree":
+    if scope == ConfigScope.TREE:
         return _ConfigLocation(store.tree_config_path(project_path), "Directory tree")
     return _ConfigLocation(store.project_config_path(project_path), "Project")

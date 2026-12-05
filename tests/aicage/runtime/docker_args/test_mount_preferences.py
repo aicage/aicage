@@ -1,7 +1,7 @@
 from pathlib import Path
 from unittest import TestCase, mock
 
-from aicage.cli_types import ConfigUpdateArgs, ParsedArgs
+from aicage.cli_types import ConfigScope, ConfigUpdateArgs, ParsedArgs
 from aicage.config.context import ConfigContext
 from aicage.config.project_config import (
     MOUNT_GITCONFIG_KEY,
@@ -84,7 +84,7 @@ class MountPreferencesTests(TestCase):
     ) -> None:
         agent_cfg = AgentConfig(mounts=_AgentMounts(docker=True))
         parsed = ConfigUpdateArgs(
-            False, "", "codex", [], False, [], menu="none", scope="tree"
+            False, "", "codex", [], False, [], menu="none", scope=ConfigScope.TREE
         )
 
         apply_no_menu_cli_mount_preferences(
@@ -198,7 +198,7 @@ class MountPreferencesTests(TestCase):
                 git=False,
                 ssh=True,
                 gpg=False,
-                scope="tree",
+                scope=ConfigScope.TREE,
             ),
             _ProjectConfig(
                 path=str(project_path),

@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from aicage.cli_types import ParsedArgs
+from aicage.cli_types import ConfigScope, ParsedArgs
 from aicage.config._inheritance import merge_project_configs
 from aicage.config.project_config import AgentConfig, _ProjectConfig
 from aicage.registry.image_selection.models import ImageSelection
@@ -20,8 +20,8 @@ class RunConfigDraft:
     initial_image_ref: str | None
     initial_extensions: list[str]
     scope_title: str = "container config"
-    scope: str = "project"
-    scope_config_exists: dict[str, bool] = field(default_factory=dict)
+    scope: ConfigScope = ConfigScope.PROJECT
+    scope_config_exists: dict[ConfigScope, bool] = field(default_factory=dict)
     pending_git_mounts: set[str] = field(default_factory=set)
     pending_credential_mounts: set[str] = field(default_factory=set)
     pending_extension_mounts: set[str] = field(default_factory=set)

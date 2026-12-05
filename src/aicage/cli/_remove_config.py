@@ -35,9 +35,9 @@ def _load_config(
     project_path: Path,
     scope: ConfigScope | None,
 ):
-    if scope == "global":
+    if scope == ConfigScope.GLOBAL:
         return store.load_global()
-    if scope == "tree":
+    if scope == ConfigScope.TREE:
         return store.load_tree(project_path)
     return store.load_project(project_path)
 
@@ -48,9 +48,9 @@ def _save_config(
     config: Any,
     scope: ConfigScope | None,
 ) -> None:
-    if scope == "global":
+    if scope == ConfigScope.GLOBAL:
         store.save_global(config)
-    elif scope == "tree":
+    elif scope == ConfigScope.TREE:
         store.save_tree(project_path, config)
     else:
         store.save_project(project_path, config)

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from aicage._logging import get_logger
-from aicage.cli_types import ParsedArgs
+from aicage.cli_types import ConfigScope, ParsedArgs
 from aicage.config._inheritance import (
     load_effective_project_config,
     merge_project_configs,
@@ -115,7 +115,7 @@ def load_run_config(
 
 
 def configure_inherited_config(
-    scope: str,
+    scope: ConfigScope,
     agent: str,
     interaction: RuntimeInteraction,
     parsed: ParsedArgs | None = None,
@@ -142,7 +142,7 @@ def configure_inherited_config(
 
 def _configure_scope(
     scope_context: _ConfigScopeContext,
-    scope: str,
+    scope: ConfigScope,
     source_draft: RunConfigDraft | None = None,
     parsed: ParsedArgs | None = None,
 ) -> None:
@@ -206,12 +206,12 @@ def _configure_scope(
 def _scope_config(
     store: SettingsStore,
     directory_path: Path,
-    scope: str,
+    scope: ConfigScope,
 ) -> tuple[_ProjectConfig, _ProjectConfig, str]:
-    if scope == "global":
+    if scope == ConfigScope.GLOBAL:
         config = store.load_global()
         return config, _ProjectConfig(path=config.path), "global configuration"
-    if scope == "tree":
+    if scope == ConfigScope.TREE:
         config = store.load_tree(directory_path)
         inherited = merge_project_configs(
             [
@@ -234,23 +234,23 @@ def _scope_config_exists(
     store: SettingsStore,
     directory_path: Path,
     agent: str,
-) -> dict[str, bool]:
+) -> dict[ConfigScope, bool]:
     return {
-        "project": agent in store.load_project(directory_path).agents,
-        "global": agent in store.load_global().agents,
-        "tree": agent in store.load_tree(directory_path).agents,
+        ConfigScope.PROJECT: agent in store.load_project(directory_path).agents,
+        ConfigScope.GLOBAL: agent in store.load_global().agents,
+        ConfigScope.TREE: agent in store.load_tree(directory_path).agents,
     }
 
 
 def _save_scope_config(
     store: SettingsStore,
     directory_path: Path,
-    scope: str,
+    scope: ConfigScope,
     config: _ProjectConfig,
 ) -> None:
-    if scope == "global":
+    if scope == ConfigScope.GLOBAL:
         store.save_global(config)
-    elif scope == "tree":
+    elif scope == ConfigScope.TREE:
         store.save_tree(directory_path, config)
     else:
         store.save_project(directory_path, config)

@@ -3,7 +3,7 @@ from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from unittest import TestCase, mock
 
-from aicage.cli_types import ConfigUpdateArgs, ParsedArgs
+from aicage.cli_types import ConfigScope, ConfigUpdateArgs, ParsedArgs
 from aicage.config.agent.models import AgentMetadata
 from aicage.config.base.models import BaseMetadata
 from aicage.config.config_store import SettingsStore
@@ -176,7 +176,7 @@ class RuntimeConfigTests(TestCase):
             ),
             mock.patch("aicage.config.runtime_config.load_extensions", return_value={}),
         ):
-            configure_inherited_config("global", "codex", interaction)
+            configure_inherited_config(ConfigScope.GLOBAL, "codex", interaction)
 
         interaction.configure_run.assert_called_once()
         store.save_global.assert_called_once_with(config)
@@ -196,7 +196,7 @@ class RuntimeConfigTests(TestCase):
             docker_socket=True,
             shares=[],
             menu="none",
-            scope="global",
+            scope=ConfigScope.GLOBAL,
         )
 
         def configure_run(
@@ -222,7 +222,7 @@ class RuntimeConfigTests(TestCase):
             ),
             mock.patch("aicage.config.runtime_config.load_extensions", return_value={}),
         ):
-            configure_inherited_config("global", "codex", interaction, parsed)
+            configure_inherited_config(ConfigScope.GLOBAL, "codex", interaction, parsed)
 
         store.save_global.assert_called_once_with(config)
 
@@ -241,7 +241,7 @@ class RuntimeConfigTests(TestCase):
         store.load_tree.return_value = _ProjectConfig(path=str(project_path))
         interaction = mock.Mock()
         interaction.configure_run.side_effect = [
-            ConfigScopeChange("global"),
+            ConfigScopeChange(ConfigScope.GLOBAL),
             self._selection_result(),
         ]
 

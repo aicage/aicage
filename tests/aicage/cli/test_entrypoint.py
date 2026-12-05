@@ -8,6 +8,7 @@ from aicage.cli.entrypoint import main
 from aicage.cli_types import (
     ConfigInfoArgs,
     ConfigRemoveArgs,
+    ConfigScope,
     ConfigUpdateArgs,
     ParsedArgs,
 )
@@ -127,7 +128,7 @@ class EntrypointTests(TestCase):
         with (
             mock.patch(
                 "aicage.cli.entrypoint.parse_cli",
-                return_value=ConfigInfoArgs(scope="global"),
+                return_value=ConfigInfoArgs(scope=ConfigScope.GLOBAL),
             ),
             mock.patch("aicage.cli.entrypoint.info_project_config") as info_mock,
             mock.patch("aicage.cli.entrypoint.maybe_prompt_update") as update_mock,
@@ -268,7 +269,7 @@ class EntrypointTests(TestCase):
             False,
             [],
             "none",
-            scope="global",
+            scope=ConfigScope.GLOBAL,
         )
         interaction = mock.Mock()
         with (

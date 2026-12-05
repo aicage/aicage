@@ -3,6 +3,8 @@ from textual.containers import Container, Horizontal, Vertical
 from textual.css.query import NoMatches
 from textual.widgets import Button, Header, SelectionList, Static
 
+from aicage.cli_types import ConfigScope
+
 from .._models import BuiltInShareValue, DockerOptionValue, HostAccessConfirmValues
 from .._mount_display import confirm_mount_list_items, mount_selection_rows
 from ..services.host_access import (
@@ -19,13 +21,13 @@ class HostAccessConfirmScreen(CancelableScreen[HostAccessConfirmValues | None]):
         git_shares: list[BuiltInShareValue],
         extension_shares: list[BuiltInShareValue],
         credential_shares: list[BuiltInShareValue] | str | None = None,
-        scope: str = "project",
+        scope: ConfigScope = ConfigScope.PROJECT,
     ) -> None:
         super().__init__()
         self._docker_options = docker_options
         self._git_shares = git_shares
         if isinstance(credential_shares, str):
-            scope = credential_shares
+            scope = ConfigScope(credential_shares)
             credential_shares = None
         self._credential_shares = credential_shares or []
         self._extension_shares = extension_shares
@@ -168,9 +170,9 @@ class HostAccessConfirmScreen(CancelableScreen[HostAccessConfirmValues | None]):
         ]
 
     def _git_hint(self) -> str:
-        if self._scope == "global":
+        if self._scope == ConfigScope.GLOBAL:
             return "Persists Git settings for every project."
-        if self._scope == "tree":
+        if self._scope == ConfigScope.TREE:
             return "Persists Git settings for this directory and its descendants."
         return "Bind mounts host files used by Git."
 
@@ -190,9 +192,9 @@ class HostAccessConfirmScreen(CancelableScreen[HostAccessConfirmValues | None]):
         ]
 
     def _credential_hint(self) -> str:
-        if self._scope == "global":
+        if self._scope == ConfigScope.GLOBAL:
             return "Persists SSH and GnuPG settings for every project."
-        if self._scope == "tree":
+        if self._scope == ConfigScope.TREE:
             return "Persists SSH and GnuPG settings for this directory and its descendants."
         return "Lets the container use SSH and GnuPG keys without private-key mounts."
 
