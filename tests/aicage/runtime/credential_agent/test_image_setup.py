@@ -5,7 +5,8 @@ from aicage.runtime.credential_agent._resource_models import _CredentialProtocol
 
 
 class CredentialImageSetupTests(TestCase):
-    def test_prepare_credential_image_skips_when_credentials_are_disabled(self) -> None:
+    @staticmethod
+    def test_prepare_credential_image_skips_when_credentials_are_disabled() -> None:
         interaction = mock.Mock()
         plan = forwarding._CredentialPlan([], [], [], None, None)
 
@@ -15,7 +16,8 @@ class CredentialImageSetupTests(TestCase):
         plan_mock.assert_not_called()
         interaction.execute_operation.assert_not_called()
 
-    def test_prepare_credential_image_skips_a_current_image(self) -> None:
+    @staticmethod
+    def test_prepare_credential_image_skips_a_current_image() -> None:
         interaction = mock.Mock()
         plan = forwarding._CredentialPlan([], [], [_CredentialProtocol.SSH], None, None)
 
@@ -28,7 +30,8 @@ class CredentialImageSetupTests(TestCase):
 
         interaction.execute_operation.assert_not_called()
 
-    def test_prepare_credential_image_executes_required_setup(self) -> None:
+    @staticmethod
+    def test_prepare_credential_image_executes_required_setup() -> None:
         interaction = mock.Mock()
         plan = forwarding._CredentialPlan([], [], [_CredentialProtocol.GPG], None, None)
         reporter = mock.Mock()

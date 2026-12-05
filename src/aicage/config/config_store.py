@@ -74,7 +74,8 @@ class SettingsStore:
         """
         return self._project_path(project_realpath)
 
-    def global_config_path(self) -> Path:
+    @staticmethod
+    def global_config_path() -> Path:
         return GLOBAL_CONFIG_PATH
 
     def tree_config_path(self, directory_realpath: Path) -> Path:

@@ -12,7 +12,8 @@ class ExtrasScreenTests(TestCase):
 
         self.assertEqual(1, len(widgets))
 
-    def test_action_accept_saves_selected_values(self) -> None:
+    @staticmethod
+    def test_action_accept_saves_selected_values() -> None:
         screen = docker_args_screen.DockerArgsScreen(ExtrasValues(""))
 
         def query_one_side_effect(selector: str, _expected_type: object) -> mock.Mock:
@@ -29,7 +30,8 @@ class ExtrasScreenTests(TestCase):
 
         dismiss_mock.assert_called_once_with(ExtrasValues("--rm\n--init"))
 
-    def test_action_cancel_dismisses_none(self) -> None:
+    @staticmethod
+    def test_action_cancel_dismisses_none() -> None:
         screen = docker_args_screen.DockerArgsScreen(ExtrasValues(""))
 
         with mock.patch.object(screen, "dismiss") as dismiss_mock:
@@ -37,7 +39,8 @@ class ExtrasScreenTests(TestCase):
 
         dismiss_mock.assert_called_once_with(None)
 
-    def test_on_button_pressed_dispatches_ok(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_dispatches_ok() -> None:
         screen = docker_args_screen.DockerArgsScreen(ExtrasValues(""))
         event = mock.Mock()
         event.button.id = "ok"
@@ -48,7 +51,8 @@ class ExtrasScreenTests(TestCase):
         event.stop.assert_called_once_with()
         accept_mock.assert_called_once_with()
 
-    def test_on_button_pressed_clear_empties_text_area(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_clear_empties_text_area() -> None:
         screen = docker_args_screen.DockerArgsScreen(ExtrasValues(""))
         event = mock.Mock()
         event.button.id = "clear"
@@ -59,7 +63,8 @@ class ExtrasScreenTests(TestCase):
         event.stop.assert_called_once_with()
         clear_mock.assert_called_once_with()
 
-    def test_clear_docker_args_resets_text_area(self) -> None:
+    @staticmethod
+    def test_clear_docker_args_resets_text_area() -> None:
         screen = docker_args_screen.DockerArgsScreen(ExtrasValues(""))
         docker_args = mock.Mock()
 

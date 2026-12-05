@@ -16,7 +16,8 @@ class ScopeChangeConfirmScreenTests(TestCase):
 
         self.assertEqual(1, len(list(screen.compose())))
 
-    def test_on_mount_focuses_replace_button(self) -> None:
+    @staticmethod
+    def test_on_mount_focuses_replace_button() -> None:
         screen = ScopeChangeConfirmScreen("global")
         replace_button = mock.Mock()
 
@@ -25,7 +26,8 @@ class ScopeChangeConfirmScreenTests(TestCase):
 
         replace_button.focus.assert_called_once_with()
 
-    def test_on_button_pressed_dismisses_replacement(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_dismisses_replacement() -> None:
         screen = ScopeChangeConfirmScreen("global")
         event = mock.Mock()
         event.button.id = "replace"
@@ -36,7 +38,8 @@ class ScopeChangeConfirmScreenTests(TestCase):
         event.stop.assert_called_once_with()
         dismiss_mock.assert_called_once_with(True)
 
-    def test_on_button_pressed_dismisses_cancellation(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_dismisses_cancellation() -> None:
         screen = ScopeChangeConfirmScreen("global")
         event = mock.Mock()
         event.button.id = "cancel"

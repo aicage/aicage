@@ -80,7 +80,8 @@ class DockerPullTests(TestCase):
         self.assertIn("100%", rendered)
         self.assertTrue(rendered.endswith("\n"))
 
-    def test_run_pull_reports_started_progress_logs_and_finished(self) -> None:
+    @staticmethod
+    def test_run_pull_reports_started_progress_logs_and_finished() -> None:
         client = mock.Mock()
         client.api.pull.return_value = [
             {
@@ -116,7 +117,8 @@ class DockerPullTests(TestCase):
             "Pull finished for ghcr.io/aicage/aicage:latest",
         )
 
-    def test_run_pull_reports_progress_to_reporter(self) -> None:
+    @staticmethod
+    def test_run_pull_reports_progress_to_reporter() -> None:
         client = mock.Mock()
         client.api.pull.return_value = [
             {"status": "Pulling fs layer", "id": "layer-a", "progressDetail": {}}

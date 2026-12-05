@@ -31,7 +31,4 @@ def get_logger() -> logging.Logger:
 
 def _resolve_level(raw_level: str) -> int:
     normalized = raw_level.strip().upper()
-    level = logging.getLevelName(normalized)
-    if isinstance(level, int):
-        return level
-    return logging.INFO
+    return logging.getLevelNamesMapping().get(normalized, logging.INFO)

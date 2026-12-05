@@ -13,7 +13,8 @@ from aicage.runtime.run_args import EnvVar, VolumeMountSpec
 
 
 class CredentialAgentForwardingTests(TestCase):
-    def test_plan_credentials_ensures_all_requested_sidecars_once(self) -> None:
+    @staticmethod
+    def test_plan_credentials_ensures_all_requested_sidecars_once() -> None:
         ssh_resource, gpg_resource = _resources(
             [_CredentialProtocol.SSH, _CredentialProtocol.GPG]
         )
@@ -40,7 +41,7 @@ class CredentialAgentForwardingTests(TestCase):
             ) as resources_mock,
         ):
             plan = forwarding.plan_credentials(context, "codex")
-            forwarding.prepare_credentials(plan, mock.Mock(), interactive=True)
+            forwarding.prepare_credentials(plan, interactive=True)
 
         image_mock.assert_called_once()
         resources_mock.assert_called_once_with(
@@ -96,7 +97,7 @@ class CredentialAgentForwardingTests(TestCase):
             mock.patch.object(forwarding, "_ensure_resources") as resources_mock,
         ):
             plan = forwarding.plan_credentials(context, "codex")
-            setup = forwarding.prepare_credentials(plan, mock.Mock(), interactive=False)
+            setup = forwarding.prepare_credentials(plan, interactive=False)
 
         self.assertEqual([socket_mount], setup.plan.mounts)
         self.assertEqual([ssh_env], setup.plan.env)

@@ -175,9 +175,8 @@ class OverviewTests(TestCase):
             post_message_mock.call_args.args[0], Overview.EditCustomShareRequested
         )
 
-    def test_on_selection_list_selection_toggled_syncs_extension_group_rows(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_on_selection_list_selection_toggled_syncs_extension_group_rows() -> None:
         overview = Overview(
             "codex",
             "/test-tmp/project",
@@ -471,7 +470,8 @@ class OverviewTests(TestCase):
         self.assertEqual(shell.styles.width, shell.styles.min_width)
         self.assertEqual(shell.styles.width, shell.styles.max_width)
 
-    def test_focus_default_focuses_ok_button(self) -> None:
+    @staticmethod
+    def test_focus_default_focuses_ok_button() -> None:
         overview = Overview(
             "codex", "/test-tmp/project", OverviewState(None, [], [], False)
         )
@@ -482,7 +482,8 @@ class OverviewTests(TestCase):
 
         button.focus.assert_called_once_with()
 
-    def test_focus_section_focuses_section_button(self) -> None:
+    @staticmethod
+    def test_focus_section_focuses_section_button() -> None:
         overview = Overview(
             "codex", "/test-tmp/project", OverviewState(None, [], [], False)
         )

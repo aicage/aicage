@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from importlib import import_module
 from pathlib import Path
 from shutil import copytree, rmtree
-from typing import Any, cast
+from typing import Any
 
 import pytest
 
@@ -68,7 +68,7 @@ def run_cli_pty(
         exit_status = process.exitstatus
         if exit_status is None:
             exit_status = process.wait()
-        return cast(int, exit_status), "".join(win_output_chunks)
+        return exit_status, "".join(win_output_chunks)
 
     assert pty is not None
     master_fd, slave_fd = pty.openpty()

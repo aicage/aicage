@@ -62,7 +62,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             prepare_credential_image(credential_plan, interaction)
             credentials = prepare_credentials(
                 credential_plan,
-                interaction.reporter,
                 interactive=parsed.menu != "none",
             )
             prepare_image(run_config, interaction)

@@ -11,7 +11,8 @@ from aicage.runtime.credential_agent._resource_models import (
 
 
 class ResourceSshTests(TestCase):
-    def test_load_ssh_key_streams_passphrase_to_sidecar(self) -> None:
+    @staticmethod
+    def test_load_ssh_key_streams_passphrase_to_sidecar() -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         stream = mock.Mock()
         client = mock.Mock()
@@ -53,7 +54,8 @@ class ResourceSshTests(TestCase):
                 resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
             )
 
-    def test_load_ssh_key_interactively_attaches_the_terminal(self) -> None:
+    @staticmethod
+    def test_load_ssh_key_interactively_attaches_the_terminal() -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         stdin = mock.Mock()
         stdout = mock.Mock()
@@ -157,7 +159,8 @@ class ResourceSshTests(TestCase):
                 )
             )
 
-    def test_remove_ssh_identity_streams_public_key_to_sidecar(self) -> None:
+    @staticmethod
+    def test_remove_ssh_identity_streams_public_key_to_sidecar() -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         client = mock.Mock()
         stream = mock.Mock()

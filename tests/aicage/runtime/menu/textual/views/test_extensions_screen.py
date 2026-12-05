@@ -31,7 +31,8 @@ class ExtensionsScreenTests(TestCase):
         self.assertTrue(checkbox.value)
         self.assertTrue(checkbox.disabled)
 
-    def test_on_mount_focuses_first_checkbox(self) -> None:
+    @staticmethod
+    def test_on_mount_focuses_first_checkbox() -> None:
         option = _option("gh", "GitHub CLI", "Desc")
         screen = screen_module.ExtensionsScreen([option], ["gh"])
 
@@ -40,7 +41,8 @@ class ExtensionsScreenTests(TestCase):
 
         focus_checkbox_mock.assert_called_once_with(0)
 
-    def test_on_mount_without_options_focuses_command_box(self) -> None:
+    @staticmethod
+    def test_on_mount_without_options_focuses_command_box() -> None:
         screen = screen_module.ExtensionsScreen([], [])
         command_box = mock.Mock(spec=TextArea)
 
@@ -108,7 +110,8 @@ class ExtensionsScreenTests(TestCase):
             "Optional extensions are loaded from $HOME/.aicage-custom.", hint
         )
 
-    def test_action_accept_saves_selected_extensions(self) -> None:
+    @staticmethod
+    def test_action_accept_saves_selected_extensions() -> None:
         option = _option("gh", "GitHub CLI", "Desc")
         screen = screen_module.ExtensionsScreen([option], [])
         checkbox = mock.Mock()
@@ -122,7 +125,8 @@ class ExtensionsScreenTests(TestCase):
 
         dismiss_mock.assert_called_once_with(["gh"])
 
-    def test_action_accept_excludes_inherited_extensions(self) -> None:
+    @staticmethod
+    def test_action_accept_excludes_inherited_extensions() -> None:
         option = _option("gh", "GitHub CLI", "Desc")
         screen = screen_module.ExtensionsScreen([option], [], ["gh"])
         checkbox = mock.Mock()
@@ -136,7 +140,8 @@ class ExtensionsScreenTests(TestCase):
 
         dismiss_mock.assert_called_once_with([])
 
-    def test_on_button_pressed_dispatches_ok(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_dispatches_ok() -> None:
         option = _option("gh", "GitHub CLI", "Desc")
         screen = screen_module.ExtensionsScreen([option], [])
         event = mock.Mock()
@@ -148,7 +153,8 @@ class ExtensionsScreenTests(TestCase):
         event.stop.assert_called_once_with()
         accept_mock.assert_called_once_with()
 
-    def test_on_button_pressed_copy_command_copies_samples_command(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_copy_command_copies_samples_command() -> None:
         screen = screen_module.ExtensionsScreen([], [])
         event = mock.Mock()
         event.button.id = "copy_command"
@@ -222,7 +228,8 @@ class ExtensionsScreenTests(TestCase):
 
         self.assertEqual(["wl-copy"], command)
 
-    def test_action_focus_next_option_moves_checkbox_focus(self) -> None:
+    @staticmethod
+    def test_action_focus_next_option_moves_checkbox_focus() -> None:
         options = [
             _option("gh", "GitHub CLI", "Desc"),
             _option("act", "act", "Desc"),
@@ -236,7 +243,8 @@ class ExtensionsScreenTests(TestCase):
 
         checkbox.focus.assert_called_once_with()
 
-    def test_action_focus_previous_option_moves_checkbox_focus(self) -> None:
+    @staticmethod
+    def test_action_focus_previous_option_moves_checkbox_focus() -> None:
         options = [
             _option("gh", "GitHub CLI", "Desc"),
             _option("act", "act", "Desc"),
@@ -248,7 +256,8 @@ class ExtensionsScreenTests(TestCase):
 
         move_focus_mock.assert_called_once_with(-1)
 
-    def test_action_focus_next_field_moves_from_checkbox_to_buttons(self) -> None:
+    @staticmethod
+    def test_action_focus_next_field_moves_from_checkbox_to_buttons() -> None:
         option = _option("gh", "GitHub CLI", "Desc")
         screen = screen_module.ExtensionsScreen([option], [])
         screen.focused = mock.Mock(spec=Checkbox)
@@ -259,9 +268,8 @@ class ExtensionsScreenTests(TestCase):
 
         cancel_button.focus.assert_called_once_with()
 
-    def test_action_focus_next_field_uses_default_navigation_outside_checkbox(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_action_focus_next_field_uses_default_navigation_outside_checkbox() -> None:
         option = _option("gh", "GitHub CLI", "Desc")
         screen = screen_module.ExtensionsScreen([option], [])
 
@@ -270,9 +278,8 @@ class ExtensionsScreenTests(TestCase):
 
         focus_next_mock.assert_called_once_with()
 
-    def test_action_focus_previous_field_moves_from_buttons_to_checkbox(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_action_focus_previous_field_moves_from_buttons_to_checkbox() -> None:
         options = [
             _option("gh", "GitHub CLI", "Desc"),
             _option("act", "act", "Desc"),
@@ -285,9 +292,8 @@ class ExtensionsScreenTests(TestCase):
 
         focus_checkbox_mock.assert_called_once_with(1)
 
-    def test_action_focus_previous_field_moves_from_checkbox_to_buttons(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_action_focus_previous_field_moves_from_checkbox_to_buttons() -> None:
         option = _option("gh", "GitHub CLI", "Desc")
         screen = screen_module.ExtensionsScreen([option], [])
         screen.focused = mock.Mock(spec=Checkbox)

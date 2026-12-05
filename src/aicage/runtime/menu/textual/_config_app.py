@@ -187,7 +187,7 @@ class ConfigApp(
             accepted = await self._push_view(
                 ScopeChangeConfirmScreen(_scope_label(scope))
             )
-            if accepted is not True:
+            if not accepted:
                 self._overview().refresh_scope(self._draft.scope)
                 return
         self._apply_current_host_access()

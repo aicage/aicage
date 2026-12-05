@@ -16,9 +16,10 @@ class ResourceExecTests(TestCase):
             [mock.call._response.close(), mock.call.close()], stream.mock_calls
         )
 
-    def test_write_exec_input_uses_socket_io_socket_when_stream_is_not_writable(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_write_exec_input_uses_socket_io_socket_when_stream_is_not_writable() -> (
+        None
+    ):
         socket = mock.Mock()
         stream = mock.Mock(spec=["_sock", "writable"])
         stream._sock = socket
@@ -28,9 +29,10 @@ class ResourceExecTests(TestCase):
 
         socket.sendall.assert_called_once_with(b"secret\n")
 
-    def test_write_exec_input_uses_socket_io_write_when_sendall_is_unavailable(
-        self,
-    ) -> None:
+    @staticmethod
+    def test_write_exec_input_uses_socket_io_write_when_sendall_is_unavailable() -> (
+        None
+    ):
         stream = mock.Mock(spec=["write"])
         stream.write.return_value = 7
 

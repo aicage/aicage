@@ -123,7 +123,8 @@ class ExecutionScreenTests(TestCase):
             progress.update.call_args_list,
         )
 
-    def test_show_phase_progress_handles_unknown_total(self) -> None:
+    @staticmethod
+    def test_show_phase_progress_handles_unknown_total() -> None:
         screen = execution_screen.ExecutionScreen()
         status = mock.Mock()
         progress = mock.Mock()
@@ -139,7 +140,8 @@ class ExecutionScreenTests(TestCase):
         details.update.assert_called_once_with("[waiting for layer sizes...]")
         progress.update.assert_called_once_with(total=None, progress=0)
 
-    def test_show_phase_log_writes_build_log_line(self) -> None:
+    @staticmethod
+    def test_show_phase_log_writes_build_log_line() -> None:
         screen = execution_screen.ExecutionScreen()
         log = mock.Mock()
 
@@ -148,7 +150,8 @@ class ExecutionScreenTests(TestCase):
 
         log.write.assert_called_once_with("[build] step 1")
 
-    def test_show_phase_log_skips_pull_log_line(self) -> None:
+    @staticmethod
+    def test_show_phase_log_skips_pull_log_line() -> None:
         screen = execution_screen.ExecutionScreen()
         log = mock.Mock()
 
@@ -157,7 +160,8 @@ class ExecutionScreenTests(TestCase):
 
         log.write.assert_not_called()
 
-    def test_show_phase_finished_marks_complete(self) -> None:
+    @staticmethod
+    def test_show_phase_finished_marks_complete() -> None:
         screen = execution_screen.ExecutionScreen()
         status = mock.Mock()
         log = mock.Mock()
@@ -186,7 +190,8 @@ class ExecutionScreenTests(TestCase):
         self.assertTrue(build_info.display)
         log.write.assert_called_once_with("[build] Build failed")
 
-    def test_on_button_pressed_copies_log_path(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_copies_log_path() -> None:
         screen = execution_screen.ExecutionScreen()
         event = mock.Mock()
         event.button.id = "copy_log_path"
@@ -206,7 +211,8 @@ class ExecutionScreenTests(TestCase):
         event.stop.assert_called_once_with()
         copy_mock.assert_called_once_with("/test-tmp/build.log", app.copy_to_clipboard)
 
-    def test_show_phase_progress_skips_updates_after_cancel(self) -> None:
+    @staticmethod
+    def test_show_phase_progress_skips_updates_after_cancel() -> None:
         screen = execution_screen.ExecutionScreen()
         screen.mark_cancelled()
 

@@ -5,7 +5,8 @@ from aicage.runtime.menu.textual import _clipboard
 
 
 class ClipboardTests(TestCase):
-    def test_copy_to_clipboard_uses_fallback_when_system_copy_unavailable(self) -> None:
+    @staticmethod
+    def test_copy_to_clipboard_uses_fallback_when_system_copy_unavailable() -> None:
         fallback = mock.Mock()
 
         with mock.patch.object(
@@ -15,7 +16,8 @@ class ClipboardTests(TestCase):
 
         fallback.assert_called_once_with("echo hi")
 
-    def test_copy_to_clipboard_skips_fallback_when_system_copy_succeeds(self) -> None:
+    @staticmethod
+    def test_copy_to_clipboard_skips_fallback_when_system_copy_succeeds() -> None:
         fallback = mock.Mock()
 
         with mock.patch.object(

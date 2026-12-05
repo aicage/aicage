@@ -74,7 +74,8 @@ class SharesOverviewTests(TestCase):
         title.update.assert_called_once_with("Bind Mounts")
         selection_list.clear_options.assert_called_once_with()
 
-    def test_refresh_shares_formats_read_only_mounts(self) -> None:
+    @staticmethod
+    def test_refresh_shares_formats_read_only_mounts() -> None:
         container = mock.Mock()
         overview = mock.Mock()
         title = mock.Mock()
@@ -96,7 +97,8 @@ class SharesOverviewTests(TestCase):
             [("Read-only: /test-tmp/logs", "custom:/test-tmp/logs:ro", True)]
         )
 
-    def test_refresh_shares_aligns_prefixless_mounts_with_built_in_items(self) -> None:
+    @staticmethod
+    def test_refresh_shares_aligns_prefixless_mounts_with_built_in_items() -> None:
         container = mock.Mock()
         overview = mock.Mock()
         title = mock.Mock()

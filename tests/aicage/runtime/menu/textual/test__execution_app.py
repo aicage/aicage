@@ -27,7 +27,8 @@ class ExecutionAppTests(TestCase):
 
         self.assertEqual("aicage — container setup", str(title))
 
-    def test_on_mount_starts_execution(self) -> None:
+    @staticmethod
+    def test_on_mount_starts_execution() -> None:
         app = _execution_app.ExecutionApp(mock.Mock(), False, ExecutionReporter())
 
         with mock.patch.object(app, "_run_execution") as run_mock:

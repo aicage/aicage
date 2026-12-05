@@ -21,7 +21,8 @@ class ExecutionReporterTests(TestCase):
 
         self.assertIs(screen, reporter._screen)
 
-    def test_on_phase_started_calls_screen_directly_without_app(self) -> None:
+    @staticmethod
+    def test_on_phase_started_calls_screen_directly_without_app() -> None:
         screen = mock.Mock()
         del screen.app
         reporter = execution_reporting.ExecutionReporter()
@@ -35,7 +36,8 @@ class ExecutionReporterTests(TestCase):
             "pull", "Pulling image repo:tag", Path("/test-tmp/pull.log")
         )
 
-    def test_on_phase_started_dispatches_via_app_thread_bridge(self) -> None:
+    @staticmethod
+    def test_on_phase_started_dispatches_via_app_thread_bridge() -> None:
         screen = mock.Mock()
         screen.app = mock.Mock()
         reporter = execution_reporting.ExecutionReporter()
@@ -52,7 +54,8 @@ class ExecutionReporterTests(TestCase):
             Path("/test-tmp/pull.log"),
         )
 
-    def test_on_phase_started_falls_back_to_direct_call_on_runtime_error(self) -> None:
+    @staticmethod
+    def test_on_phase_started_falls_back_to_direct_call_on_runtime_error() -> None:
         screen = mock.Mock()
         screen.app = mock.Mock()
         screen.app.call_from_thread.side_effect = RuntimeError("same thread")
@@ -67,7 +70,8 @@ class ExecutionReporterTests(TestCase):
             "pull", "Pulling image repo:tag", Path("/test-tmp/pull.log")
         )
 
-    def test_on_phase_progress_dispatches_expected_values(self) -> None:
+    @staticmethod
+    def test_on_phase_progress_dispatches_expected_values() -> None:
         screen = mock.Mock()
         del screen.app
         reporter = execution_reporting.ExecutionReporter()
@@ -77,7 +81,8 @@ class ExecutionReporterTests(TestCase):
 
         screen.show_phase_progress.assert_called_once_with("pull", "Downloading", 1, 2)
 
-    def test_on_phase_log_dispatches_expected_values(self) -> None:
+    @staticmethod
+    def test_on_phase_log_dispatches_expected_values() -> None:
         screen = mock.Mock()
         del screen.app
         reporter = execution_reporting.ExecutionReporter()
@@ -87,7 +92,8 @@ class ExecutionReporterTests(TestCase):
 
         screen.show_phase_log.assert_called_once_with("build", "step 1")
 
-    def test_on_phase_finished_dispatches_expected_values(self) -> None:
+    @staticmethod
+    def test_on_phase_finished_dispatches_expected_values() -> None:
         screen = mock.Mock()
         del screen.app
         reporter = execution_reporting.ExecutionReporter()
@@ -97,7 +103,8 @@ class ExecutionReporterTests(TestCase):
 
         screen.show_phase_finished.assert_called_once_with("build", "done")
 
-    def test_on_phase_failed_dispatches_expected_values(self) -> None:
+    @staticmethod
+    def test_on_phase_failed_dispatches_expected_values() -> None:
         screen = mock.Mock()
         del screen.app
         reporter = execution_reporting.ExecutionReporter()

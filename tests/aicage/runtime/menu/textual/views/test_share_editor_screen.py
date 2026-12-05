@@ -17,7 +17,8 @@ class AddShareScreenTests(TestCase):
 
         self.assertEqual(1, len(widgets))
 
-    def test_on_mount_focuses_path_input(self) -> None:
+    @staticmethod
+    def test_on_mount_focuses_path_input() -> None:
         screen = share_editor_screen.ShareEditorScreen()
         path_input = mock.Mock(spec=Input)
 
@@ -50,7 +51,8 @@ class AddShareScreenTests(TestCase):
 
         dismiss_mock.assert_called_once_with(ShareEditorResult("logs:ro", False))
 
-    def test_action_accept_dismisses_none_for_blank_input(self) -> None:
+    @staticmethod
+    def test_action_accept_dismisses_none_for_blank_input() -> None:
         screen = share_editor_screen.ShareEditorScreen()
         share_input = mock.Mock()
         share_input.value = "   "
@@ -85,7 +87,8 @@ class AddShareScreenTests(TestCase):
 
         self.assertEqual("/test-tmp/config.txt", share_input.value)
 
-    def test_on_input_submitted_dispatches_accept_for_share_input(self) -> None:
+    @staticmethod
+    def test_on_input_submitted_dispatches_accept_for_share_input() -> None:
         screen = share_editor_screen.ShareEditorScreen()
         event = mock.Mock()
         event.input.id = "share_input"
@@ -95,7 +98,8 @@ class AddShareScreenTests(TestCase):
 
         accept_mock.assert_called_once_with()
 
-    def test_on_button_pressed_dispatches_ok(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_dispatches_ok() -> None:
         screen = share_editor_screen.ShareEditorScreen()
         event = mock.Mock()
         event.button.id = "ok"
@@ -106,7 +110,8 @@ class AddShareScreenTests(TestCase):
         event.stop.assert_called_once_with()
         accept_mock.assert_called_once_with()
 
-    def test_on_button_pressed_dispatches_remove(self) -> None:
+    @staticmethod
+    def test_on_button_pressed_dispatches_remove() -> None:
         screen = share_editor_screen.ShareEditorScreen(
             "/test-tmp/project/logs", allow_remove=True
         )
