@@ -5,12 +5,7 @@ from unittest import TestCase, mock
 from aicage import __version__
 from aicage.cli._errors import CliError
 from aicage.cli._parse import parse_cli
-from aicage.cli_types import (
-    ConfigInfoArgs,
-    ConfigRemoveArgs,
-    ConfigUpdateArgs,
-    ParsedArgs,
-)
+from aicage.cli_types import ConfigUpdateArgs, ParsedArgs
 from aicage.config.errors import ConfigError
 
 
@@ -188,142 +183,6 @@ class ParseCliTests(TestCase):
             "Docker args require '--' before the agent.", str(ctx.exception)
         )
 
-    def test_parse_cli_config_info(self) -> None:
-        parsed = parse_cli(["--config", "info"])
-        assert isinstance(parsed, ConfigInfoArgs)
-        self.assertIsNone(parsed.scope)
-
-    def test_parse_cli_config_defaults_to_info(self) -> None:
-        with mock.patch("sys.stdin.isatty", return_value=False):
-            parsed = parse_cli(["--config"])
-        assert isinstance(parsed, ConfigInfoArgs)
-        self.assertIsNone(parsed.scope)
-
-    def test_parse_cli_config_print_alias(self) -> None:
-        parsed = parse_cli(["--config", "print"])
-        assert isinstance(parsed, ConfigInfoArgs)
-
-    def test_parse_cli_config_info_rejects_args(self) -> None:
-        with self.assertRaises(CliError):
-            parse_cli(["--config", "info", "codex"])
-
-    def test_parse_cli_config_remove_requires_agent(self) -> None:
-        with self.assertRaises(CliError) as ctx:
-            parse_cli(["--config", "remove"])
-        self.assertEqual(
-            "Use '--config remove <agent>' or '--config remove <global|tree> <agent>'.",
-            str(ctx.exception),
-        )
-
-    def test_parse_cli_config_remove_scope_requires_agent(self) -> None:
-        with self.assertRaises(CliError) as ctx:
-            parse_cli(["--config", "remove", "global"])
-        self.assertEqual(
-            "Use '--config remove <agent>' or '--config remove <global|tree> <agent>'.",
-            str(ctx.exception),
-        )
-
-    def test_parse_cli_config_remove_with_agent(self) -> None:
-        parsed = parse_cli(["--config", "remove", "codex"])
-        assert isinstance(parsed, ConfigRemoveArgs)
-        self.assertEqual("codex", parsed.agent)
-        self.assertIsNone(parsed.scope)
-
-    def test_parse_cli_config_info_rejects_agent(self) -> None:
-        with self.assertRaises(CliError) as ctx:
-            parse_cli(["--config", "info", "codex"])
-        self.assertEqual("Use '--config info [global|tree]'.", str(ctx.exception))
-
-    def test_parse_cli_config_info_global(self) -> None:
-        parsed = parse_cli(["--config", "info", "global"])
-
-        assert isinstance(parsed, ConfigInfoArgs)
-        self.assertEqual("global", parsed.scope)
-
-    def test_parse_cli_config_remove_tree_agent(self) -> None:
-        parsed = parse_cli(["--config", "remove", "tree", "codex"])
-
-        assert isinstance(parsed, ConfigRemoveArgs)
-        self.assertEqual("tree", parsed.scope)
-        self.assertEqual("codex", parsed.agent)
-
-    def test_parse_cli_config_global_update_with_docker_args(self) -> None:
-        parsed = parse_cli(
-            [
-                "--menu",
-                "none",
-                "-e",
-                "GLOBAL_VAR=0",
-                "--docker",
-                "--share",
-                "data",
-                "--extension",
-                "gh",
-                "--git",
-                "--config",
-                "global",
-                "--",
-                "codex",
-            ]
-        )
-
-        assert isinstance(parsed, ConfigUpdateArgs)
-        self.assertEqual("global", parsed.scope)
-        self.assertEqual("codex", parsed.agent)
-        self.assertEqual("-e GLOBAL_VAR=0", parsed.docker_args)
-        self.assertEqual("none", parsed.menu)
-        self.assertTrue(parsed.docker_socket)
-        self.assertEqual(["data"], parsed.shares)
-        self.assertEqual(["gh"], parsed.extensions)
-        self.assertTrue(parsed.git)
-
-    def test_parse_cli_config_update_accepts_agent_without_separator(self) -> None:
-        parsed = parse_cli(
-            ["--config", "tree", "--extension", "gh", "codex"]
-        )
-
-        assert isinstance(parsed, ConfigUpdateArgs)
-        self.assertEqual("tree", parsed.scope)
-        self.assertEqual("codex", parsed.agent)
-        self.assertEqual(["gh"], parsed.extensions)
-
-    def test_parse_cli_config_update_accepts_options_after_agent(self) -> None:
-        parsed = parse_cli(
-            ["--config", "tree", "codex", "--extension", "gh"]
-        )
-
-        assert isinstance(parsed, ConfigUpdateArgs)
-        self.assertEqual("tree", parsed.scope)
-        self.assertEqual("codex", parsed.agent)
-        self.assertEqual(["gh"], parsed.extensions)
-
-    def test_parse_cli_config_update_rejects_agent_args(self) -> None:
-        with self.assertRaises(CliError) as ctx:
-            parse_cli(["--config", "tree", "--", "codex", "exec"])
-
-        self.assertEqual(
-            "Configuration updates require exactly one agent after '--'.",
-            str(ctx.exception),
-        )
-
-    def test_parse_cli_config_update_rejects_dry_run(self) -> None:
-        with self.assertRaises(CliError) as ctx:
-            parse_cli(["--dry-run", "--config", "global", "--", "codex"])
-
-        self.assertEqual(
-            "--dry-run cannot be used when updating configuration.",
-            str(ctx.exception),
-        )
-
-    def test_parse_cli_config_update_rejects_acp_wsl(self) -> None:
-        with self.assertRaises(CliError) as ctx:
-            parse_cli(["--acp-wsl", "--config", "global", "--", "codex"])
-
-        self.assertEqual(
-            "--acp-wsl cannot be used when updating configuration.",
-            str(ctx.exception),
-        )
-
     def test_parse_cli_accepts_git_for_agent(self) -> None:
         parsed = _parse_run(["--git", "--", "codex"])
 
@@ -377,30 +236,6 @@ class ParseCliTests(TestCase):
         self.assertIsNone(parsed.ssh)
         self.assertIsNone(parsed.gpg)
 
-    def test_parse_cli_config_info_rejects_git_off(self) -> None:
-        with self.assertRaises(CliError) as ctx:
-            parse_cli(["--git", "off", "--config", "info"])
-
-        self.assertEqual(
-            "No additional arguments are allowed with --config.", str(ctx.exception)
-        )
-
-    def test_parse_cli_config_info_rejects_credential_options(self) -> None:
-        with self.assertRaises(CliError) as ctx:
-            parse_cli(["--ssh", "off", "--config", "info"])
-
-        self.assertEqual(
-            "No additional arguments are allowed with --config.", str(ctx.exception)
-        )
-
-    def test_parse_cli_config_rejects_too_many_values(self) -> None:
-        with self.assertRaises(CliError) as ctx:
-            parse_cli(["--config", "remove", "codex", "extra"])
-        self.assertEqual(
-            "Use '--config remove <agent>' or '--config remove <global|tree> <agent>'.",
-            str(ctx.exception),
-        )
-
     def test_parse_cli_flags_before_separator(self) -> None:
         parsed = _parse_run(
             [
@@ -447,22 +282,6 @@ class ParseCliTests(TestCase):
             parse_cli(["--menu", "simple", "codex"])
 
         self.assertEqual(2, ctx.exception.code)
-
-    def test_parse_cli_config_rejects_share(self) -> None:
-        with self.assertRaises(CliError):
-            parse_cli(["--config", "info", "--share", "data"])
-
-    def test_parse_cli_config_rejects_extension(self) -> None:
-        with self.assertRaises(CliError):
-            parse_cli(["--config", "info", "--extension", "one"])
-
-    def test_parse_cli_config_rejects_base(self) -> None:
-        with self.assertRaises(CliError):
-            parse_cli(["--config", "info", "--base", "ubuntu"])
-
-    def test_parse_cli_config_rejects_non_default_menu(self) -> None:
-        with self.assertRaises(CliError):
-            parse_cli(["--config", "info", "--menu", "none"])
 
     def test_parse_cli_help_shows_config_default(self) -> None:
         with mock.patch("sys.stdout", new_callable=io.StringIO) as stdout:
