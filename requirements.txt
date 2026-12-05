@@ -2,6 +2,7 @@ docker>=7.1.0,<8
 jsonschema>=4.25.1,<5
 portalocker>=3.2.0,<5
 PyYAML>=6.0.3,<7
+rich>=14.2.0,<16
 textual>=8.2.8,<9
 
 # Updates due to reports by 'osv-scanner'
