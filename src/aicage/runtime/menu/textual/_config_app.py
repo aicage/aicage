@@ -168,13 +168,14 @@ class ConfigApp(
             self._pending_mounts(message.source).discard(message.key)
 
     async def _edit_base(self) -> None:
+        current_base = self._draft.effective_agent_cfg.base or ""
         selected = await self._push_view(
             BaseScreen(
                 base_metadata_for_draft(self._draft, self._config_context),
-                self._draft.agent_cfg.base or "",
+                current_base,
             )
         )
-        if selected is not None and selected != self._draft.agent_cfg.base:
+        if selected is not None and selected != current_base:
             self._draft.agent_cfg.base = selected
             self._draft.reset_extension_image()
 

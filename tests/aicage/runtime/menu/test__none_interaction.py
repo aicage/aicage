@@ -1,3 +1,4 @@
+from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage.cli_types import ConfigUpdateArgs, ParsedArgs
@@ -44,12 +45,9 @@ class ConfigureRunTests(TestCase):
             ) as select_mock,
             mock.patch.object(draft, "apply_selection") as apply_mock,
             mock.patch.object(draft, "persist_docker_args") as persist_docker_args_mock,
-            mock.patch.object(
-                draft, "merge_shares", wraps=draft.merge_shares
-            ) as merge_shares_mock,
-            mock.patch.object(draft, "persist_shares") as persist_shares_mock,
         ):
-            result = resolved.configure_run(draft, _build_context(), "codex")
+            context = _build_context()
+            result = resolved.configure_run(draft, context, "codex")
 
         self.assertIs(selection, result.selection)
         selection_interaction = select_mock.call_args.args[2]
@@ -57,10 +55,14 @@ class ConfigureRunTests(TestCase):
             ["extra"],
             selection_interaction.choose_extensions([]),
         )
+        self.assertEqual(["extra"], context.project_cfg.agents["codex"].extensions)
+        self.assertEqual(
+            [str((Path("/test-tmp/project") / "logs").resolve())],
+            context.project_cfg.agents["codex"].shares,
+        )
+        self.assertEqual([], draft.agent_cfg.extensions)
         apply_mock.assert_called_once_with(selection)
         persist_docker_args_mock.assert_not_called()
-        merge_shares_mock.assert_called_once_with()
-        persist_shares_mock.assert_not_called()
 
     def test_configure_run_skips_implicit_mounts_for_config_update(self) -> None:
         resolved = _none_interaction._NoneInteraction(mock.Mock())
@@ -68,12 +70,13 @@ class ConfigureRunTests(TestCase):
             AgentConfig(base="ubuntu", extensions=["gh"]),
             ConfigUpdateArgs(
                 False,
-                "",
+                "--cli",
                 "codex",
                 [],
                 False,
                 [],
                 menu="none",
+                extensions=["gcloud"],
                 scope="global",
             ),
         )
@@ -90,7 +93,10 @@ class ConfigureRunTests(TestCase):
             context = _build_context()
             resolved.configure_run(draft, context, "codex")
 
+        self.assertEqual(["gcloud"], draft.agent_cfg.extensions)
+        self.assertEqual(["gcloud"], context.project_cfg.agents["codex"].extensions)
         self.assertEqual({}, draft.agent_cfg.extension_mounts)
+        self.assertEqual("--cli", draft.agent_cfg.docker_args)
 
     def test_configure_run_does_not_apply_cli_mount_preferences_for_run(self) -> None:
         resolved = _none_interaction._NoneInteraction(mock.Mock())

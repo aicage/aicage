@@ -87,7 +87,10 @@ class ShareResolverTests(TestCase):
             parsed = ParsedArgs(False, "", "codex", [], False, ["data:ro"])
             context = ConfigContext(
                 store=mock.Mock(),
-                project_cfg=_ProjectConfig(path=str(cwd / "project"), agents={}),
+                project_cfg=_ProjectConfig(
+                    path=str(cwd / "project"),
+                    agents={"codex": AgentConfig(shares=["data:ro"])},
+                ),
                 agents={},
                 bases={},
                 extensions={},
@@ -113,7 +116,9 @@ class ShareResolverTests(TestCase):
                 path=str(cwd / "project"),
                 agents={
                     "codex": AgentConfig(
-                        extensions=["gh"], extension_mounts={"gh": True}
+                        extensions=["gh"],
+                        extension_mounts={"gh": True},
+                        shares=["data"],
                     )
                 },
             )

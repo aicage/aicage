@@ -27,10 +27,10 @@ from .._mount_display import credential_label, extension_label, git_support_labe
 
 
 def normalize_shares_from_editor(
-    draft: RunConfigDraft, raw_shares: list[str]
+    draft: RunConfigDraft, raw_shares: list[str], existing_shares: list[str]
 ) -> list[str]:
     try:
-        return merge_share_values(raw_shares, [], draft.project_path)[0]
+        return merge_share_values(raw_shares, existing_shares, draft.project_path)[1]
     except RuntimeExecutionError:
         raise
     except Exception as exc:
@@ -154,6 +154,7 @@ def _extension_share_values(
 def _extension_row_keys(extension_id: str, specs: list[ShareSpec]) -> list[str | None]:
     if len(specs) == 1:
         return [None]
+    # TODO or to tbd: PyCharm here warns: Expected type 'list[str | None]', got 'list[str]' instead
     return [f"{extension_id}:{_format_share_value(spec)}" for spec in specs]
 
 

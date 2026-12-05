@@ -1,6 +1,8 @@
 from copy import deepcopy
 from pathlib import Path
 
+from aicage.runtime.mounts.shares import deduplicate_share_values
+
 from .config_store import SettingsStore
 from .project_config import AgentConfig, _AgentMounts, _ProjectConfig
 
@@ -26,16 +28,9 @@ def merge_project_configs(
     for config in configs:
         for agent, agent_config in config.agents.items():
             result.agents[agent] = _merge_agent_configs(
-                result.agents.get(agent), agent_config
+                result.agents.get(agent), agent_config, project_path
             )
     return result
-
-
-def merge_agent_configs(
-    inherited: AgentConfig | None,
-    local: AgentConfig,
-) -> AgentConfig:
-    return _merge_agent_configs(inherited, local)
 
 
 def rebase_agent_config(
@@ -71,6 +66,7 @@ def rebase_agent_config(
 def _merge_agent_configs(
     inherited: AgentConfig | None,
     local: AgentConfig,
+    project_path: Path,
 ) -> AgentConfig:
     result = deepcopy(inherited) if inherited is not None else AgentConfig()
     if local.base is not None:
@@ -86,7 +82,9 @@ def _merge_agent_configs(
     result.extensions = _merge_extension_ids(result.extensions, local.extensions)
     if local.extensions and local.image_ref is None:
         result.image_ref = None
-    result.shares.extend(local.shares)
+    result.shares = deduplicate_share_values(
+        [*result.shares, *local.shares], project_path
+    )
     result.extension_mounts.update(local.extension_mounts)
     return result
 

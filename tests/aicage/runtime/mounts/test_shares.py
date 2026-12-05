@@ -4,7 +4,11 @@ from unittest import TestCase, mock
 
 from aicage.cli_types import ParsedArgs
 from aicage.errors import AicageError
-from aicage.runtime.mounts.shares import merge_share_values, resolve_share_specs
+from aicage.runtime.mounts.shares import (
+    deduplicate_share_values,
+    merge_share_values,
+    resolve_share_specs,
+)
 
 
 class ShareMountsTests(TestCase):
@@ -125,3 +129,11 @@ class ShareMountsTests(TestCase):
         self.assertEqual(1, len(mounts))
         self.assertEqual(share_dir.resolve(), mounts[0].host_path)
         self.assertTrue(mounts[0].read_only)
+
+    def test_deduplicate_share_values_keeps_first_access_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            cwd = Path(tmp_dir)
+
+            values = deduplicate_share_values(["data:ro", "data"], cwd)
+
+        self.assertEqual(["data:ro"], values)

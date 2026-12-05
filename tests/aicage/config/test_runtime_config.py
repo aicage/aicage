@@ -182,7 +182,7 @@ class RuntimeConfigTests(TestCase):
         store.save_global.assert_called_once_with(config)
         interaction.execute_operation.assert_not_called()
 
-    def test_configure_inherited_config_prefills_cli_values(self) -> None:
+    def test_configure_inherited_config_does_not_prefill_cli_docker_args(self) -> None:
         store = mock.Mock()
         config = _ProjectConfig(path="/", agents={})
         store.load_global.return_value = config
@@ -202,8 +202,8 @@ class RuntimeConfigTests(TestCase):
         def configure_run(
             draft: RunConfigDraft, _context: object, _agent: str
         ) -> object:
-            self.assertEqual("-e GLOBAL_VAR=0", draft.agent_cfg.docker_args)
-            self.assertTrue(draft.agent_cfg.mounts.docker)
+            self.assertEqual("", draft.agent_cfg.docker_args)
+            self.assertIsNone(draft.agent_cfg.mounts.docker)
             return self._selection_result()
 
         interaction = mock.Mock()
@@ -344,6 +344,7 @@ class RuntimeConfigTests(TestCase):
             project_cfg.agents["codex"] = AgentConfig(
                 base="ubuntu",
                 docker_args="--existing",
+                extensions=["stored"],
             )
             store.save_project(project_path, project_cfg)
 
@@ -359,6 +360,7 @@ class RuntimeConfigTests(TestCase):
                 shares=[],
                 menu="none",
                 git=False,
+                extensions=["cli"],
             )
             with (
                 mock.patch(
@@ -406,9 +408,13 @@ class RuntimeConfigTests(TestCase):
             run_config.context.project_cfg.agents["codex"].mounts.gitconfig
         )
         self.assertFalse(run_config.context.project_cfg.agents["codex"].mounts.gitroot)
+        self.assertEqual(
+            ["cli"], run_config.context.project_cfg.agents["codex"].extensions
+        )
         self.assertIsNone(updated_cfg.agents["codex"].mounts.gitconfig)
         self.assertIsNone(updated_cfg.agents["codex"].mounts.gitroot)
         self.assertEqual("--existing", updated_cfg.agents["codex"].docker_args)
+        self.assertEqual(["stored"], updated_cfg.agents["codex"].extensions)
 
     def test_load_run_config_defaults_base_when_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -606,10 +612,8 @@ class RuntimeConfigTests(TestCase):
 
                 updated_cfg = store.load_project(project_path)
 
-        expected_data = str(project_path / "data")
-        expected_logs = f"{project_path / 'logs'}:ro"
         self.assertEqual([], updated_cfg.agents["codex"].shares)
-        self.assertEqual([expected_data, expected_logs], parsed.shares)
+        self.assertEqual(["data", "logs:ro"], parsed.shares)
 
     def test_load_run_config_merges_share_mounts_without_persisting_for_none_menu(
         self,
@@ -676,7 +680,7 @@ class RuntimeConfigTests(TestCase):
                         ),
                     ),
                 ):
-                    load_run_config(
+                    run_config = load_run_config(
                         "codex",
                         create_runtime_interaction("none"),
                         parsed,
@@ -687,8 +691,11 @@ class RuntimeConfigTests(TestCase):
         expected_shared = str(project_path / "shared")
         expected_new = str(project_path / "new")
         expected_existing = str(project_path / "existing")
+        self.assertEqual(["shared", "new"], parsed.shares)
+        assert run_config is not None
         self.assertEqual(
-            [expected_shared, expected_new, expected_existing], parsed.shares
+            [expected_shared, expected_new],
+            run_config.context.project_cfg.agents["codex"].shares,
         )
         self.assertEqual(
             [expected_existing, f"{expected_shared}:ro"],

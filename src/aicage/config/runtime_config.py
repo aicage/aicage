@@ -90,6 +90,13 @@ def load_run_config(
         store, project_path, draft.project_cfg
     )
     if parsed is not None and parsed.menu == "none":
+        draft.apply_cli_extensions(
+            context.project_cfg.agents.setdefault(agent, AgentConfig())
+        )
+        draft.apply_cli_shares(
+            context.project_cfg.agents.setdefault(agent, AgentConfig())
+        )
+
         apply_no_menu_cli_mount_preferences(draft, context)
         apply_no_menu_mount_defaults(context, agent)
     mounts, env = resolve_docker_args(context, agent, parsed)

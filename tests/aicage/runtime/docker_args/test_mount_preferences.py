@@ -59,7 +59,7 @@ class MountPreferencesTests(TestCase):
         self.assertIsNone(draft_agent_cfg.mounts.ssh)
         self.assertIsNone(draft_agent_cfg.mounts.gnupg)
 
-    def test_apply_no_menu_cli_mount_preferences_enables_docker_socket(self) -> None:
+    def test_apply_no_menu_cli_mount_preferences_overrides_docker_socket(self) -> None:
         agent_cfg = AgentConfig(mounts=_AgentMounts(docker=False))
 
         apply_no_menu_cli_mount_preferences(
@@ -68,6 +68,30 @@ class MountPreferencesTests(TestCase):
         )
 
         self.assertTrue(agent_cfg.mounts.docker)
+
+    def test_apply_no_menu_cli_mount_preferences_disables_docker_socket(self) -> None:
+        agent_cfg = AgentConfig(mounts=_AgentMounts(docker=True))
+
+        apply_no_menu_cli_mount_preferences(
+            _build_draft(AgentConfig(), _build_parsed(docker_socket=False)),
+            _build_context(agent_cfg),
+        )
+
+        self.assertFalse(agent_cfg.mounts.docker)
+
+    def test_apply_no_menu_cli_mount_preferences_unsets_config_docker_socket(
+        self,
+    ) -> None:
+        agent_cfg = AgentConfig(mounts=_AgentMounts(docker=True))
+        parsed = ConfigUpdateArgs(
+            False, "", "codex", [], False, [], menu="none", scope="tree"
+        )
+
+        apply_no_menu_cli_mount_preferences(
+            _build_draft(agent_cfg, parsed), _build_context(agent_cfg)
+        )
+
+        self.assertIsNone(agent_cfg.mounts.docker)
 
     def test_apply_no_menu_cli_mount_preferences_disables_all_git_mounts(self) -> None:
         agent_cfg = AgentConfig()
@@ -221,7 +245,7 @@ def _build_draft(agent_cfg: AgentConfig, parsed: ParsedArgs) -> RunConfigDraft:
 
 
 def _build_parsed(
-    docker_socket: bool = False,
+    docker_socket: bool | None = None,
     git: bool | None = None,
     ssh: bool | None = None,
     gpg: bool | None = None,

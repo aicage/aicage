@@ -218,6 +218,7 @@
     "toplevel",
     "trustdb",
     "unconfigured",
+    "unsets",
     "userdel",
     "usermod",
     "venv",

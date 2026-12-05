@@ -13,10 +13,10 @@ _MODULE = "aicage.runtime.docker_args.resolvers.docker_socket"
 
 
 class DockerSocketMountTests(TestCase):
-    def test_resolve_docker_socket_mount_uses_cli_socket_without_persisting(
+    def test_resolve_docker_socket_mount_uses_effective_cli_socket_without_persisting(
         self,
     ) -> None:
-        agent_cfg = AgentConfig()
+        agent_cfg = AgentConfig(mounts=_AgentMounts(docker=True))
         context = _build_context(agent_cfg)
         parsed = _build_parsed(docker_socket=True)
         with (
@@ -32,7 +32,7 @@ class DockerSocketMountTests(TestCase):
         ):
             resolved = resolve(context, "codex", parsed)
 
-        self.assertIsNone(agent_cfg.mounts.docker)
+        self.assertTrue(agent_cfg.mounts.docker)
         self.assertEqual(1, len(resolved.mounts))
         self.assertEqual("/run/docker.sock", resolved.mounts[0].host_path.as_posix())
         self.assertEqual([], resolved.env)
@@ -129,5 +129,5 @@ def _build_context(agent_cfg: AgentConfig) -> ConfigContext:
     )
 
 
-def _build_parsed(docker_socket: bool = False) -> ParsedArgs:
+def _build_parsed(docker_socket: bool | None = None) -> ParsedArgs:
     return ParsedArgs(False, "", "codex", [], docker_socket, [], "none")

@@ -3,7 +3,6 @@ from pathlib import Path
 from aicage.cli_types import ConfigUpdateArgs
 from aicage.config.context import ConfigContext
 from aicage.config.project_config import (
-    MOUNT_DOCKER_KEY,
     MOUNT_GITCONFIG_KEY,
     MOUNT_GITROOT_KEY,
     MOUNT_GNUPG_KEY,
@@ -61,8 +60,12 @@ def apply_no_menu_cli_mount_preferences(
         agent_cfg.mounts.gnupg = draft.parsed.gpg
     if draft.parsed.ssh is not None and MOUNT_SSH_KEY not in locked_mounts:
         agent_cfg.mounts.ssh = draft.parsed.ssh
-    if draft.parsed.docker_socket:
-        setattr(agent_cfg.mounts, MOUNT_DOCKER_KEY, True)
+    if draft.parsed.docker_socket is None:
+        return
+    if isinstance(draft.parsed, ConfigUpdateArgs):
+        agent_cfg.mounts.docker = True if draft.parsed.docker_socket else None
+        return
+    agent_cfg.mounts.docker = draft.parsed.docker_socket
 
 
 def _cli_mount_agent_config(

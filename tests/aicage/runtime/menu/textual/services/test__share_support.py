@@ -78,7 +78,7 @@ class ShareSupportTests(TestCase):
             project_path=Path.cwd(),
         )
 
-        values = _share_support.normalize_shares_from_editor(draft, ["logs:ro"])
+        values = _share_support.normalize_shares_from_editor(draft, ["logs:ro"], [])
 
         self.assertEqual([f"{Path.cwd() / 'logs'}:ro"], values)
 
