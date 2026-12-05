@@ -19,6 +19,7 @@ def resolve(
     agent: str,
     parsed: ParsedArgs | None,
 ) -> ResolvedArgs:
+    del parsed
     agent_cfg: AgentConfig = context.project_cfg.agents[agent]
     mounts_cfg = agent_cfg.mounts
     if not mounts_cfg.docker:

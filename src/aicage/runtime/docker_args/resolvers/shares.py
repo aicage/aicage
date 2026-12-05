@@ -14,6 +14,7 @@ def resolve(
     agent: str,
     parsed: ParsedArgs | None,
 ) -> ResolvedArgs:
+    del parsed
     cwd = Path.cwd().resolve()
     agent_cfg: AgentConfig = context.project_cfg.agents.setdefault(agent, AgentConfig())
     extension_shares = _approved_extension_shares(agent_cfg, context.extensions)

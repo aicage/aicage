@@ -158,7 +158,6 @@ def _configure_scope(
                 source.effective_agent_cfg,
                 inherited.agents.get(scope_context.agent),
             )
-            current_source = None
         draft = _create_run_config_draft(
             scope_context.directory_path,
             scope_context.agent,
