@@ -67,7 +67,7 @@ class OverviewTests(TestCase):
             "codex",
             "/test-tmp/project",
             OverviewState(None, [], [], False),
-            "global configuration",
+            scope=ConfigScope.GLOBAL,
         )
 
         banner = overview._scope_banner()
@@ -82,7 +82,7 @@ class OverviewTests(TestCase):
             "codex",
             "/test-tmp/project",
             OverviewState(None, [], [], False),
-            "directory tree configuration",
+            scope=ConfigScope.TREE,
         )
 
         banner = overview._scope_banner()

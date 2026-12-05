@@ -19,7 +19,6 @@ class RunConfigDraft:
     initial_base: str | None
     initial_image_ref: str | None
     initial_extensions: list[str]
-    scope_title: str = "container config"
     scope: ConfigScope = ConfigScope.PROJECT
     scope_config_exists: dict[ConfigScope, bool] = field(default_factory=dict)
     pending_git_mounts: set[str] = field(default_factory=set)

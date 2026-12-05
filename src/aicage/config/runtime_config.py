@@ -149,7 +149,7 @@ def _configure_scope(
     current_source = source_draft
     current_parsed = parsed
     while True:
-        config, inherited, title = _scope_config(
+        config, inherited = _scope_config(
             scope_context.store, scope_context.directory_path, scope
         )
         source = current_source
@@ -172,7 +172,6 @@ def _configure_scope(
             draft.pending_extension_mounts = source.pending_extension_mounts
             draft.pending_docker_socket = source.pending_docker_socket
         draft.scope = scope
-        draft.scope_title = title
         draft.scope_config_exists = _scope_config_exists(
             scope_context.store, scope_context.directory_path, scope_context.agent
         )
@@ -207,10 +206,10 @@ def _scope_config(
     store: SettingsStore,
     directory_path: Path,
     scope: ConfigScope,
-) -> tuple[_ProjectConfig, _ProjectConfig, str]:
+) -> tuple[_ProjectConfig, _ProjectConfig]:
     if scope == ConfigScope.GLOBAL:
         config = store.load_global()
-        return config, _ProjectConfig(path=config.path), "global configuration"
+        return config, _ProjectConfig(path=config.path)
     if scope == ConfigScope.TREE:
         config = store.load_tree(directory_path)
         inherited = merge_project_configs(
@@ -220,14 +219,14 @@ def _scope_config(
             ],
             directory_path,
         )
-        return config, inherited, "directory tree configuration"
+        return config, inherited
     config = store.load_project(directory_path)
     inherited = load_effective_project_config(
         store,
         directory_path,
         _ProjectConfig(path=str(directory_path)),
     )
-    return config, inherited, "container config"
+    return config, inherited
 
 
 def _scope_config_exists(

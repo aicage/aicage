@@ -10,6 +10,14 @@ class ConfigScope(StrEnum):
     GLOBAL = "global"
     TREE = "tree"
 
+    @property
+    def configuration_title(self) -> str:
+        if self is ConfigScope.GLOBAL:
+            return "global configuration"
+        if self is ConfigScope.TREE:
+            return "directory tree configuration"
+        return "project configuration"
+
 
 ConfigLabel = Literal["Global", "Directory tree", "Project"]
 

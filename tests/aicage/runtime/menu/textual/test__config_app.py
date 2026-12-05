@@ -58,10 +58,10 @@ class ConfigAppTests(TestCase):
         self.assertEqual(1, len(widgets))
         self.assertIsInstance(widgets[0], Overview)
 
-    def test_init_sets_container_config_subtitle(self) -> None:
+    def test_init_sets_project_config_subtitle(self) -> None:
         app = _build_app()
 
-        self.assertEqual("container config", app.sub_title)
+        self.assertEqual("project configuration", app.sub_title)
 
     def test_init_marks_auto_git_mounts_pending_for_new_global_configuration(
         self,

@@ -48,8 +48,6 @@ from ._shares import (
 
 class Overview(Container):
     _CONTEXT_LABEL_WIDTH = 8
-    _GLOBAL_SCOPE_TITLE = "global configuration"
-    _TREE_SCOPE_TITLE = "directory tree configuration"
 
     class AcceptRequested(Message):
         pass
@@ -92,14 +90,12 @@ class Overview(Container):
         agent: str,
         project_path: str,
         state: OverviewState,
-        scope_title: str = "container config",
         scope: ConfigScope = ConfigScope.PROJECT,
     ) -> None:
         super().__init__(id="overview_root")
         self._agent = agent
         self._project_path = project_path
         self._state = state
-        self._scope_title = scope_title
         self._scope = scope
 
     def compose(self) -> ComposeResult:
@@ -306,12 +302,12 @@ class Overview(Container):
         return self.query_one(f"#{section_id}", Button)
 
     def _scope_banner(self) -> Static | None:
-        if self._scope_title == self._GLOBAL_SCOPE_TITLE:
+        if self._scope is ConfigScope.GLOBAL:
             return Static(
                 "GLOBAL CONFIGURATION\nChanges apply to every project.",
                 classes="scope_banner",
             )
-        if self._scope_title == self._TREE_SCOPE_TITLE:
+        if self._scope is ConfigScope.TREE:
             return Static(
                 "DIRECTORY TREE CONFIGURATION\n"
                 "Changes apply to this directory and all descendant directories/projects.",

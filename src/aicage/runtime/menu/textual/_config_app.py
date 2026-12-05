@@ -74,7 +74,7 @@ class ConfigApp(
         context: ConfigContext,
         reporter: ExecutionReporter,
     ) -> None:
-        super().__init__(draft.scope_title)
+        super().__init__(draft.scope.configuration_title)
         self._draft = draft
         self._config_context = context
         self._reporter = reporter
@@ -86,7 +86,6 @@ class ConfigApp(
             self._draft.agent,
             self._draft.project_cfg.path,
             self._state,
-            self._draft.scope_title,
             self._draft.scope,
         )
 
