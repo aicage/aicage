@@ -9,7 +9,13 @@ from aicage.cli._info_config import info_project_config
 from aicage.cli._parse import parse_cli
 from aicage.cli._remove_config import remove_agent_config
 from aicage.cli._version_check import maybe_prompt_update
-from aicage.cli_types import CliArgs, ConfigInfoArgs, ConfigRemoveArgs, ConfigUpdateArgs
+from aicage.cli_types import (
+    CliArgs,
+    ConfigInfoArgs,
+    ConfigRemoveArgs,
+    ConfigScope,
+    ConfigUpdateArgs,
+)
 from aicage.config.runtime_config import (
     RunConfig,
     configure_inherited_config,
@@ -90,7 +96,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     return exit_code
 
 
-def _info_config(scope: str | None) -> None:
+def _info_config(scope: ConfigScope | None) -> None:
     if scope is None:
         info_project_config()
     else:

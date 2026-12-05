@@ -3,6 +3,7 @@ from typing import Literal
 
 MenuMode = Literal["ui", "none"]
 ConfigScope = Literal["global", "tree"]
+ConfigLabel = Literal["Global", "Directory tree", "Project"]
 
 
 @dataclass

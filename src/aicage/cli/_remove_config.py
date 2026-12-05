@@ -2,18 +2,20 @@ from pathlib import Path
 from typing import Any
 
 from aicage._logging import get_logger
+from aicage.cli._config_scope import config_location
+from aicage.cli_types import ConfigScope
 from aicage.config.config_store import SettingsStore
 
 
-def remove_agent_config(agent: str, scope: str | None = None) -> None:
+def remove_agent_config(agent: str, scope: ConfigScope | None = None) -> None:
     logger = get_logger()
     store = SettingsStore()
     project_path = Path.cwd().resolve()
-    config_path, label = _config_path(store, project_path, scope)
-    logger.info("Removing agent config '%s' from %s", agent, config_path)
-    if not config_path.exists():
-        print(f"{label} config not found:")
-        print(config_path)
+    location = config_location(store, project_path, scope)
+    logger.info("Removing agent config '%s' from %s", agent, location.path)
+    if not location.path.exists():
+        print(f"{location.label} config not found:")
+        print(location.path)
         return
     config = _load_config(store, project_path, scope)
     if agent not in config.agents:
@@ -24,34 +26,14 @@ def remove_agent_config(agent: str, scope: str | None = None) -> None:
     _save_config(store, project_path, config, scope)
     print("Agent config removed:")
     print(agent)
-    print(f"{label} config updated:")
-    print(config_path)
-
-
-def _config_path(
-    store: SettingsStore,
-    project_path: Path,
-    scope: str | None,
-) -> tuple[Path, str]:
-    if scope == "global":
-        return store.global_config_path(), _config_label(scope)
-    if scope == "tree":
-        return store.tree_config_path(project_path), _config_label(scope)
-    return store.project_config_path(project_path), _config_label(scope)
-
-
-def _config_label(scope: str | None) -> str:
-    if scope == "global":
-        return "Global"
-    if scope == "tree":
-        return "Directory tree"
-    return "Project"
+    print(f"{location.label} config updated:")
+    print(location.path)
 
 
 def _load_config(
     store: SettingsStore,
     project_path: Path,
-    scope: str | None,
+    scope: ConfigScope | None,
 ):
     if scope == "global":
         return store.load_global()
@@ -64,7 +46,7 @@ def _save_config(
     store: SettingsStore,
     project_path: Path,
     config: Any,
-    scope: str | None,
+    scope: ConfigScope | None,
 ) -> None:
     if scope == "global":
         store.save_global(config)
