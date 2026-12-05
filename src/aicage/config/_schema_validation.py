@@ -19,7 +19,7 @@ def load_schema(path: str) -> dict[str, Any]:
 
 
 def validate_schema_mapping(
-    mapping: dict[str, Any],
+    mapping: object,
     schema: dict[str, Any],
     context: str,
     *,

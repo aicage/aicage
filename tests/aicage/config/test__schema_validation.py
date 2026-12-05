@@ -31,6 +31,10 @@ class SchemaValidationTests(TestCase):
 
         self.assertEqual({"name": "agent", "enabled": True}, payload)
 
+    def test_validate_schema_mapping_rejects_non_mapping(self) -> None:
+        with self.assertRaises(ConfigError):
+            validate_schema_mapping([], {}, "example")
+
     def test_validate_schema_mapping_rejects_missing_keys(self) -> None:
         schema = {"properties": {"name": {"type": "string"}}, "required": ["name"]}
         with self.assertRaises(ConfigError):
