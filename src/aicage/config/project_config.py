@@ -21,6 +21,13 @@ MOUNT_GNUPG_KEY: str = "gnupg"
 MOUNT_SSH_KEY: str = "ssh"
 MOUNT_DOCKER_KEY: str = "docker"
 
+_TRI_STATE_MOUNT_KEYS: tuple[str, ...] = (
+    MOUNT_GITCONFIG_KEY,
+    MOUNT_GITROOT_KEY,
+    MOUNT_GNUPG_KEY,
+    MOUNT_SSH_KEY,
+)
+
 
 @dataclass
 class _AgentMounts:
@@ -64,6 +71,25 @@ class AgentConfig:
     extensions: list[str] = field(default_factory=list)
     shares: list[str] = field(default_factory=list)
     extension_mounts: dict[str, bool] = field(default_factory=dict)
+
+    def remove_default_false_values(self) -> None:
+        if self.mounts.docker is False:
+            self.mounts.docker = None
+        self.extension_mounts = {
+            extension_id: enabled
+            for extension_id, enabled in self.extension_mounts.items()
+            if enabled
+        }
+
+    def locks_inherited_mount(self, key: str) -> bool:
+        if key == MOUNT_DOCKER_KEY:
+            return self.mounts.docker is True
+        if key in _TRI_STATE_MOUNT_KEYS:
+            return getattr(self.mounts, key) is not None
+        return False
+
+    def locks_inherited_extension_mount(self, extension_id: str) -> bool:
+        return self.extension_mounts.get(extension_id) is True
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> "AgentConfig":
@@ -114,6 +140,10 @@ def _read_bool_dict_or_empty(value: Any) -> dict[str, bool]:
 class _ProjectConfig:
     path: str
     agents: dict[str, AgentConfig] = field(default_factory=dict)
+
+    def remove_default_false_values(self) -> None:
+        for agent_cfg in self.agents.values():
+            agent_cfg.remove_default_false_values()
 
     @classmethod
     def from_mapping(cls, project_path: Path, data: dict[str, Any]) -> "_ProjectConfig":

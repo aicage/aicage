@@ -1,5 +1,6 @@
 from collections.abc import Callable
 
+from aicage.cli_types import ConfigUpdateArgs
 from aicage.config.context import ConfigContext
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft
@@ -11,7 +12,7 @@ from aicage.registry.image_selection.interaction import (
 from aicage.registry.image_selection.selection import select_agent_image
 from aicage.reporting import OperationReporter
 from aicage.runtime.docker_args.mount_preferences import (
-    apply_cli_mount_preferences,
+    apply_no_menu_cli_mount_preferences,
 )
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 
@@ -45,7 +46,8 @@ class _NoneInteraction:
         )
         draft.apply_selection(selection)
         draft.merge_shares()
-        apply_cli_mount_preferences(draft)
+        if isinstance(draft.parsed, ConfigUpdateArgs):
+            apply_no_menu_cli_mount_preferences(draft, context)
         return ConfigSelectionResult(
             selection=selection,
             project_docker_args=draft.existing_project_docker_args,

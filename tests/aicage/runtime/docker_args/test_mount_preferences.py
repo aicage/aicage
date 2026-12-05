@@ -1,7 +1,7 @@
 from pathlib import Path
 from unittest import TestCase, mock
 
-from aicage.cli_types import ParsedArgs
+from aicage.cli_types import ConfigUpdateArgs, ParsedArgs
 from aicage.config.context import ConfigContext
 from aicage.config.project_config import (
     MOUNT_GITCONFIG_KEY,
@@ -12,7 +12,7 @@ from aicage.config.project_config import (
 )
 from aicage.config.run_config_draft import RunConfigDraft, _create_run_config_draft
 from aicage.runtime.docker_args.mount_preferences import (
-    apply_cli_mount_preferences,
+    apply_no_menu_cli_mount_preferences,
     apply_no_menu_mount_defaults,
 )
 
@@ -40,45 +40,61 @@ class MountPreferencesTests(TestCase):
         self.assertFalse(agent_cfg.mounts.ssh)
         self.assertEqual({"marker": True}, agent_cfg.extension_mounts)
 
-    def test_apply_cli_mount_preferences_updates_mounts(self) -> None:
-        agent_cfg = AgentConfig()
-        draft = _build_draft(agent_cfg, _build_parsed(git=True, ssh=False, gpg=True))
+    def test_apply_no_menu_cli_mount_preferences_updates_run_mounts(self) -> None:
+        draft_agent_cfg = AgentConfig()
+        run_agent_cfg = AgentConfig()
+        draft = _build_draft(
+            draft_agent_cfg, _build_parsed(git=True, ssh=False, gpg=True)
+        )
         with mock.patch(
             f"{_MODULE}.git_mount_defaults", return_value={MOUNT_GITCONFIG_KEY}
         ):
-            apply_cli_mount_preferences(draft)
+            apply_no_menu_cli_mount_preferences(draft, _build_context(run_agent_cfg))
 
-        self.assertFalse(agent_cfg.mounts.ssh)
-        self.assertTrue(agent_cfg.mounts.gnupg)
-        self.assertTrue(agent_cfg.mounts.gitconfig)
-        self.assertIsNone(agent_cfg.mounts.gitroot)
+        self.assertFalse(run_agent_cfg.mounts.ssh)
+        self.assertTrue(run_agent_cfg.mounts.gnupg)
+        self.assertTrue(run_agent_cfg.mounts.gitconfig)
+        self.assertIsNone(run_agent_cfg.mounts.gitroot)
+        self.assertIsNone(draft_agent_cfg.mounts.gitconfig)
+        self.assertIsNone(draft_agent_cfg.mounts.ssh)
+        self.assertIsNone(draft_agent_cfg.mounts.gnupg)
 
-    def test_apply_cli_mount_preferences_enables_docker_socket(self) -> None:
+    def test_apply_no_menu_cli_mount_preferences_enables_docker_socket(self) -> None:
         agent_cfg = AgentConfig(mounts=_AgentMounts(docker=False))
 
-        apply_cli_mount_preferences(
-            _build_draft(agent_cfg, _build_parsed(docker_socket=True))
+        apply_no_menu_cli_mount_preferences(
+            _build_draft(AgentConfig(), _build_parsed(docker_socket=True)),
+            _build_context(agent_cfg),
         )
 
         self.assertTrue(agent_cfg.mounts.docker)
 
-    def test_apply_cli_mount_preferences_disables_all_git_mounts(self) -> None:
+    def test_apply_no_menu_cli_mount_preferences_disables_all_git_mounts(self) -> None:
         agent_cfg = AgentConfig()
-        apply_cli_mount_preferences(_build_draft(agent_cfg, _build_parsed(git=False)))
+        apply_no_menu_cli_mount_preferences(
+            _build_draft(AgentConfig(), _build_parsed(git=False)),
+            _build_context(agent_cfg),
+        )
 
         self.assertFalse(agent_cfg.mounts.gitconfig)
         self.assertFalse(agent_cfg.mounts.gitroot)
 
-    def test_apply_cli_mount_preferences_leaves_unspecified_mounts_unset(self) -> None:
+    def test_apply_no_menu_cli_mount_preferences_leaves_unspecified_mounts_unset(
+        self,
+    ) -> None:
         agent_cfg = AgentConfig()
-        apply_cli_mount_preferences(_build_draft(agent_cfg, _build_parsed()))
+        apply_no_menu_cli_mount_preferences(
+            _build_draft(AgentConfig(), _build_parsed()), _build_context(agent_cfg)
+        )
 
         self.assertIsNone(agent_cfg.mounts.gitconfig)
         self.assertIsNone(agent_cfg.mounts.gitroot)
         self.assertIsNone(agent_cfg.mounts.ssh)
         self.assertIsNone(agent_cfg.mounts.gnupg)
 
-    def test_apply_cli_mount_preferences_preserves_unspecified_mounts(self) -> None:
+    def test_apply_no_menu_cli_mount_preferences_preserves_unspecified_mounts(
+        self,
+    ) -> None:
         agent_cfg = AgentConfig(
             mounts=_AgentMounts(
                 gitconfig=True,
@@ -88,14 +104,18 @@ class MountPreferencesTests(TestCase):
             )
         )
 
-        apply_cli_mount_preferences(_build_draft(agent_cfg, _build_parsed()))
+        apply_no_menu_cli_mount_preferences(
+            _build_draft(AgentConfig(), _build_parsed()), _build_context(agent_cfg)
+        )
 
         self.assertTrue(agent_cfg.mounts.gitconfig)
         self.assertFalse(agent_cfg.mounts.gitroot)
         self.assertTrue(agent_cfg.mounts.ssh)
         self.assertFalse(agent_cfg.mounts.gnupg)
 
-    def test_apply_cli_mount_preferences_overrides_inherited_mounts(self) -> None:
+    def test_apply_no_menu_cli_mount_preferences_overrides_inherited_mounts(
+        self,
+    ) -> None:
         project_path = Path("/test-tmp/project")
         agent_cfg = AgentConfig()
         draft = _create_run_config_draft(
@@ -118,12 +138,65 @@ class MountPreferencesTests(TestCase):
             ),
         )
 
-        apply_cli_mount_preferences(draft)
+        run_agent_cfg = AgentConfig(
+            mounts=_AgentMounts(
+                gitconfig=True,
+                gitroot=True,
+                ssh=False,
+                gnupg=True,
+            )
+        )
+        apply_no_menu_cli_mount_preferences(draft, _build_context(run_agent_cfg))
 
-        self.assertFalse(agent_cfg.mounts.gitconfig)
-        self.assertFalse(agent_cfg.mounts.gitroot)
-        self.assertTrue(agent_cfg.mounts.ssh)
-        self.assertFalse(agent_cfg.mounts.gnupg)
+        self.assertFalse(run_agent_cfg.mounts.gitconfig)
+        self.assertFalse(run_agent_cfg.mounts.gitroot)
+        self.assertTrue(run_agent_cfg.mounts.ssh)
+        self.assertFalse(run_agent_cfg.mounts.gnupg)
+        self.assertIsNone(agent_cfg.mounts.gitconfig)
+        self.assertIsNone(agent_cfg.mounts.ssh)
+
+    def test_apply_no_menu_cli_mount_preferences_respects_inherited_config_locks(
+        self,
+    ) -> None:
+        project_path = Path("/test-tmp/project")
+        draft = _create_run_config_draft(
+            project_path,
+            "codex",
+            _ProjectConfig(path=str(project_path), agents={}),
+            ConfigUpdateArgs(
+                False,
+                "",
+                "codex",
+                [],
+                False,
+                [],
+                menu="none",
+                git=False,
+                ssh=True,
+                gpg=False,
+                scope="tree",
+            ),
+            _ProjectConfig(
+                path=str(project_path),
+                agents={
+                    "codex": AgentConfig(
+                        mounts=_AgentMounts(
+                            gitconfig=True,
+                            gitroot=False,
+                            ssh=False,
+                            gnupg=True,
+                        )
+                    )
+                },
+            ),
+        )
+
+        apply_no_menu_cli_mount_preferences(draft, _build_context(AgentConfig()))
+
+        self.assertIsNone(draft.agent_cfg.mounts.gitconfig)
+        self.assertIsNone(draft.agent_cfg.mounts.gitroot)
+        self.assertIsNone(draft.agent_cfg.mounts.ssh)
+        self.assertIsNone(draft.agent_cfg.mounts.gnupg)
 
 
 def _build_context(agent_cfg: AgentConfig) -> ConfigContext:

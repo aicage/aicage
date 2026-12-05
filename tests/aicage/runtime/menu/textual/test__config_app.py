@@ -5,7 +5,7 @@ from unittest import IsolatedAsyncioTestCase, TestCase, mock
 from textual.widgets import SelectionList
 
 from aicage.cli_types import ParsedArgs
-from aicage.config.project_config import AgentConfig, _AgentMounts
+from aicage.config.project_config import AgentConfig
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu.scope_change import ConfigScopeChange
 from aicage.runtime.menu.textual import _config_app
@@ -16,7 +16,6 @@ from aicage.runtime.menu.textual._models import (
     DockerOptionValue,
     HostAccessConfirmValues,
     ShareEditorResult,
-    SharesValues,
 )
 from aicage.runtime.menu.textual.services.execution_reporting import ExecutionReporter
 from aicage.runtime.menu.textual.views.overview.view import Overview
@@ -26,15 +25,15 @@ from ._test_support import _call_work_async
 
 
 class ConfigAppTests(TestCase):
-    def test_init_disables_git_mounts_for_git_off(self) -> None:
+    def test_init_ignores_cli_mount_preferences(self) -> None:
         app = _build_app(git=False)
 
-        self.assertFalse(app._draft.agent_cfg.mounts.gitconfig)
-        self.assertFalse(app._draft.agent_cfg.mounts.gitroot)
+        self.assertIsNone(app._draft.agent_cfg.mounts.gitconfig)
+        self.assertIsNone(app._draft.agent_cfg.mounts.gitroot)
         self.assertIsNone(app._draft.agent_cfg.mounts.gnupg)
         self.assertIsNone(app._draft.agent_cfg.mounts.ssh)
 
-    def test_init_applies_cli_credential_preferences(self) -> None:
+    def test_init_ignores_cli_credential_preferences(self) -> None:
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
             ParsedArgs(False, "", "codex", [], False, [], ssh=False, gpg=True),
@@ -42,8 +41,8 @@ class ConfigAppTests(TestCase):
         )
         app = _config_app.ConfigApp(draft, _build_context(), ExecutionReporter())
 
-        self.assertFalse(app._draft.agent_cfg.mounts.ssh)
-        self.assertTrue(app._draft.agent_cfg.mounts.gnupg)
+        self.assertIsNone(app._draft.agent_cfg.mounts.ssh)
+        self.assertIsNone(app._draft.agent_cfg.mounts.gnupg)
 
     def test_command_palette_is_disabled(self) -> None:
         self.assertFalse(_config_app.ConfigApp.ENABLE_COMMAND_PALETTE)
@@ -63,47 +62,6 @@ class ConfigAppTests(TestCase):
         app = _build_app()
 
         self.assertEqual("container config", app.sub_title)
-
-    def test_init_selects_detected_git_mounts(self) -> None:
-        draft = _build_draft(
-            AgentConfig(base="ubuntu", mounts=_AgentMounts(gitconfig=False)),
-            ParsedArgs(False, "", "codex", [], False, [], menu="ui", git=True),
-        )
-        built_in_share = BuiltInShareValue(
-            BuiltInShareSource.GIT_SUPPORT,
-            "gitconfig",
-            "Git config",
-            "/test-tmp/gitconfig",
-            True,
-            True,
-        )
-
-        with (
-            mock.patch(
-                "aicage.runtime.docker_args.mount_preferences.git_mount_defaults",
-                return_value={"gitconfig"},
-            ),
-            mock.patch(
-                "aicage.runtime.menu.textual._config_app.shares_values",
-                return_value=SharesValues([], [built_in_share]),
-            ),
-        ):
-            app = _config_app.ConfigApp(draft, _build_context(), ExecutionReporter())
-
-        self.assertIsNone(app._state.built_in_shares[0].persisted)
-        self.assertTrue(app._state.built_in_shares[0].enabled)
-        self.assertTrue(draft.agent_cfg.mounts.gitconfig)
-
-    def test_init_prefills_detected_git_mounts_for_global_configuration(self) -> None:
-        with mock.patch(
-            "aicage.runtime.docker_args.mount_preferences.git_mount_defaults",
-            return_value={"gitconfig"},
-        ):
-            app = _build_app(scope="global", git=True)
-
-        self.assertTrue(app._draft.agent_cfg.mounts.gitconfig)
-        self.assertEqual({"gitconfig"}, app._draft.pending_git_mounts)
-        self.assertEqual([], app._state.built_in_shares)
 
     def test_init_marks_auto_git_mounts_pending_for_new_global_configuration(
         self,
