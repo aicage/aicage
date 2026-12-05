@@ -1,13 +1,13 @@
 from pathlib import Path
-from typing import Any
 
 from aicage._logging import get_logger
 from aicage.cli._config_scope import config_location
 from aicage.cli_types import ConfigScope
 from aicage.config.config_store import SettingsStore
+from aicage.config.project_config import ProjectConfig
 
 
-def remove_agent_config(agent: str, scope: ConfigScope | None = None) -> None:
+def remove_agent_config(agent: str, scope: ConfigScope) -> None:
     logger = get_logger()
     store = SettingsStore()
     project_path = Path.cwd().resolve()
@@ -33,8 +33,8 @@ def remove_agent_config(agent: str, scope: ConfigScope | None = None) -> None:
 def _load_config(
     store: SettingsStore,
     project_path: Path,
-    scope: ConfigScope | None,
-):
+    scope: ConfigScope,
+) -> ProjectConfig:
     if scope == ConfigScope.GLOBAL:
         return store.load_global()
     if scope == ConfigScope.TREE:
@@ -45,8 +45,8 @@ def _load_config(
 def _save_config(
     store: SettingsStore,
     project_path: Path,
-    config: Any,
-    scope: ConfigScope | None,
+    config: ProjectConfig,
+    scope: ConfigScope,
 ) -> None:
     if scope == ConfigScope.GLOBAL:
         store.save_global(config)

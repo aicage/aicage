@@ -3,16 +3,21 @@ from unittest import TestCase
 
 from aicage.cli._config_parse import parse_config_command
 from aicage.cli._errors import CliError
-from aicage.cli_types import ConfigInfoArgs, ConfigRemoveArgs, ConfigUpdateArgs
+from aicage.cli_types import (
+    ConfigInfoArgs,
+    ConfigRemoveArgs,
+    ConfigScope,
+    ConfigUpdateArgs,
+)
 
 
 class ConfigParseTests(TestCase):
     def test_parse_config_command_parses_info_commands(self) -> None:
         for config_tokens, scope in (
-            ([], None),
-            (["info"], None),
-            (["print"], None),
-            (["info", "global"], "global"),
+            ([], ConfigScope.PROJECT),
+            (["info"], ConfigScope.PROJECT),
+            (["print"], ConfigScope.PROJECT),
+            (["info", "global"], ConfigScope.GLOBAL),
         ):
             with self.subTest(config_tokens=config_tokens):
                 parsed = parse_config_command(config_tokens, _options(), [], None)
@@ -22,8 +27,8 @@ class ConfigParseTests(TestCase):
 
     def test_parse_config_command_parses_remove_commands(self) -> None:
         for config_tokens, scope in (
-            (["remove", "codex"], None),
-            (["remove", "tree", "codex"], "tree"),
+            (["remove", "codex"], ConfigScope.PROJECT),
+            (["remove", "tree", "codex"], ConfigScope.TREE),
         ):
             with self.subTest(config_tokens=config_tokens):
                 parsed = parse_config_command(config_tokens, _options(), [], None)

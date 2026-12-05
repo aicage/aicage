@@ -8,7 +8,7 @@ from aicage.config.base.models import BaseMetadata
 from aicage.config.context import ConfigContext
 from aicage.config.extensions.loader import ExtensionMetadata
 from aicage.config.image_refs import default_extended_image_ref
-from aicage.config.project_config import AgentConfig, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.config.run_config_draft import _create_run_config_draft
 
 
@@ -19,7 +19,7 @@ class OverviewSelectionTests(TestCase):
         draft = _create_run_config_draft(
             Path("/repo"),
             "codex",
-            _ProjectConfig(path="/repo", agents={"codex": AgentConfig(base="ubuntu")}),
+            ProjectConfig(path="/repo", agents={"codex": AgentConfig(base="ubuntu")}),
             ParsedArgs(False, "", "codex", [], False, []),
         )
         context = ConfigContext(
@@ -64,7 +64,7 @@ class OverviewSelectionTests(TestCase):
         draft = _create_run_config_draft(
             Path("/repo"),
             "codex",
-            _ProjectConfig(
+            ProjectConfig(
                 path="/repo",
                 agents={
                     "codex": AgentConfig(

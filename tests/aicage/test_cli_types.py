@@ -30,8 +30,10 @@ class ParsedArgsTests(TestCase):
         self.assertFalse(parsed.acp_wsl)
 
     def test_config_command_shapes(self) -> None:
-        self.assertIsNone(ConfigInfoArgs(scope=None).scope)
-        self.assertEqual("codex", ConfigRemoveArgs("codex", None).agent)
+        self.assertEqual(ConfigScope.PROJECT, ConfigInfoArgs(ConfigScope.PROJECT).scope)
+        self.assertEqual(
+            ConfigScope.PROJECT, ConfigRemoveArgs("codex", ConfigScope.PROJECT).scope
+        )
         self.assertEqual(
             "global",
             ConfigUpdateArgs(
@@ -49,3 +51,8 @@ class ConfigScopeTests(TestCase):
         self.assertEqual(
             "directory tree configuration", ConfigScope.TREE.configuration_title
         )
+
+    def test_label_returns_scope_label(self) -> None:
+        self.assertEqual("Project", ConfigScope.PROJECT.label)
+        self.assertEqual("Global", ConfigScope.GLOBAL.label)
+        self.assertEqual("Directory tree", ConfigScope.TREE.label)

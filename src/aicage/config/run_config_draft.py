@@ -3,7 +3,7 @@ from pathlib import Path
 
 from aicage.cli_types import ConfigScope, ParsedArgs
 from aicage.config._inheritance import merge_project_configs
-from aicage.config.project_config import AgentConfig, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.registry.image_selection.models import ImageSelection
 from aicage.runtime.mounts.shares import merge_share_values
 
@@ -12,8 +12,8 @@ from aicage.runtime.mounts.shares import merge_share_values
 class RunConfigDraft:
     project_path: Path
     agent: str
-    project_cfg: _ProjectConfig
-    inherited_project_cfg: _ProjectConfig
+    project_cfg: ProjectConfig
+    inherited_project_cfg: ProjectConfig
     parsed: ParsedArgs | None
     existing_project_docker_args: str
     initial_base: str | None
@@ -102,11 +102,11 @@ class RunConfigDraft:
 def _create_run_config_draft(
     project_path: Path,
     agent: str,
-    project_cfg: _ProjectConfig,
+    project_cfg: ProjectConfig,
     parsed: ParsedArgs | None,
-    inherited_project_cfg: _ProjectConfig | None = None,
+    inherited_project_cfg: ProjectConfig | None = None,
 ) -> RunConfigDraft:
-    inherited_cfg = inherited_project_cfg or _ProjectConfig(path=project_cfg.path)
+    inherited_cfg = inherited_project_cfg or ProjectConfig(path=project_cfg.path)
     initial_agent_cfg = merge_project_configs(
         [inherited_cfg, project_cfg], project_path
     ).agents.get(agent, AgentConfig())

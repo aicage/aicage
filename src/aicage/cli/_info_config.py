@@ -6,7 +6,7 @@ from aicage.cli_types import ConfigScope
 from aicage.config.config_store import SettingsStore
 
 
-def info_project_config(scope: ConfigScope | None = None) -> None:
+def info_config(scope: ConfigScope) -> None:
     logger = get_logger()
     store = SettingsStore()
     project_path = Path.cwd().resolve()

@@ -16,7 +16,7 @@ from aicage.config.config_store import SettingsStore
 from aicage.config.context import ConfigContext
 from aicage.config.extensions.loader import ExtensionMetadata, load_extensions
 from aicage.config.image_refs import default_extended_image_ref
-from aicage.config.project_config import AgentConfig, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft, _create_run_config_draft
 from aicage.registry.errors import RegistryError
@@ -52,7 +52,7 @@ def load_run_config(
     _require_known_agent(agent, agents)
     local_project_cfg = store.load_project(project_path)
     inherited_project_cfg = load_effective_project_config(
-        store, project_path, _ProjectConfig(path=str(project_path))
+        store, project_path, ProjectConfig(path=str(project_path))
     )
     draft = _create_run_config_draft(
         project_path, agent, local_project_cfg, parsed, inherited_project_cfg
@@ -206,10 +206,10 @@ def _scope_config(
     store: SettingsStore,
     directory_path: Path,
     scope: ConfigScope,
-) -> tuple[_ProjectConfig, _ProjectConfig]:
+) -> tuple[ProjectConfig, ProjectConfig]:
     if scope == ConfigScope.GLOBAL:
         config = store.load_global()
-        return config, _ProjectConfig(path=config.path)
+        return config, ProjectConfig(path=config.path)
     if scope == ConfigScope.TREE:
         config = store.load_tree(directory_path)
         inherited = merge_project_configs(
@@ -224,7 +224,7 @@ def _scope_config(
     inherited = load_effective_project_config(
         store,
         directory_path,
-        _ProjectConfig(path=str(directory_path)),
+        ProjectConfig(path=str(directory_path)),
     )
     return config, inherited
 
@@ -245,7 +245,7 @@ def _save_scope_config(
     store: SettingsStore,
     directory_path: Path,
     scope: ConfigScope,
-    config: _ProjectConfig,
+    config: ProjectConfig,
 ) -> None:
     if scope == ConfigScope.GLOBAL:
         store.save_global(config)
@@ -280,7 +280,7 @@ def _unknown_agent_message(
 
 def _remove_missing_extensions(
     agent: str,
-    project_cfg: _ProjectConfig,
+    project_cfg: ProjectConfig,
     extensions: dict[str, ExtensionMetadata],
 ) -> None:
     agent_cfg = project_cfg.agents.get(agent)

@@ -83,15 +83,14 @@ def parse_config_command(
     if config_action == _ConfigAction.REMOVE:
         remove_agent, remove_scope = _remove_config_target(config_tokens[1:])
         return ConfigRemoveArgs(remove_agent, remove_scope)
-    config_agent, config_scope = _config_target(config_action, config_tokens)
     if config_action == _ConfigAction.INFO:
-        return ConfigInfoArgs(config_scope)
-    if config_agent is None:
+        return ConfigInfoArgs(_info_config_scope(config_tokens[1:]))
+    values = config_tokens[1:]
+    if len(values) != 1:
         raise CliError(f"An agent is required with '--config {config_action}'.")
-    update_scope = _config_scope(config_action)
-    if update_scope is None:
-        raise CliError("Configuration updates require a global or tree scope.")
-    return _config_update_args(opts, "", config_agent, update_scope)
+    return _config_update_args(
+        opts, "", values[0], _CONFIG_ACTION_SCOPES[config_action]
+    )
 
 
 def _normalize_config_action(action: str) -> _ConfigAction:
@@ -157,37 +156,23 @@ def _is_inline_config_update(
     )
 
 
-def _config_target(
-    config_action: _ConfigAction,
-    config_tokens: list[str],
-) -> tuple[str | None, ConfigScope | None]:
-    values = config_tokens[1:]
-    if config_action in _CONFIG_ACTION_SCOPES:
-        if len(values) != 1:
-            raise CliError(f"An agent is required with '--config {config_action}'.")
-        return values[0], None
-    if config_action == _ConfigAction.INFO:
-        return _info_config_target(values)
-    return _remove_config_target(values)
-
-
-def _info_config_target(values: list[str]) -> tuple[None, ConfigScope | None]:
+def _info_config_scope(values: list[str]) -> ConfigScope:
     if not values:
-        return None, None
+        return ConfigScope.PROJECT
     scope = _config_scope(values[0]) if len(values) == 1 else None
     if scope is not None:
-        return None, scope
+        return scope
     raise CliError("Use '--config info [global|tree]'.")
 
 
-def _remove_config_target(values: list[str]) -> tuple[str, ConfigScope | None]:
+def _remove_config_target(values: list[str]) -> tuple[str, ConfigScope]:
     usage = "Use '--config remove <agent>' or '--config remove <global|tree> <agent>'."
     if not values:
         raise CliError(usage)
     scope = _config_scope(values[0])
     if scope is None:
         if len(values) == 1:
-            return values[0], None
+            return values[0], ConfigScope.PROJECT
         raise CliError(usage)
     if len(values) == _MAX_CONFIG_TOKENS - 1:
         return values[1], scope

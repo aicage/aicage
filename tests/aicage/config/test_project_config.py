@@ -11,12 +11,12 @@ from aicage.config.project_config import (
     MOUNT_DOCKER_KEY,
     MOUNT_SSH_KEY,
     AgentConfig,
+    ProjectConfig,
     _AgentMounts,
-    _ProjectConfig,
 )
 
 
-class _ProjectConfigTests(TestCase):
+class ProjectConfigTests(TestCase):
     def test_locks_inherited_mount(self) -> None:
         config = AgentConfig(mounts=_AgentMounts(ssh=False, docker=True))
 
@@ -32,7 +32,7 @@ class _ProjectConfigTests(TestCase):
         self.assertFalse(config.locks_inherited_extension_mount("gcloud"))
 
     def test_remove_default_false_values(self) -> None:
-        config = _ProjectConfig(
+        config = ProjectConfig(
             path="/repo",
             agents={
                 "codex": AgentConfig(
@@ -50,11 +50,11 @@ class _ProjectConfigTests(TestCase):
 
     def test_from_mapping_applies_legacy_docker_args(self) -> None:
         data = {_PROJECT_AGENTS_KEY: {"codex": {}}, _DOCKER_ARGS_KEY: "--net=host"}
-        cfg = _ProjectConfig.from_mapping(Path("/repo"), data)
+        cfg = ProjectConfig.from_mapping(Path("/repo"), data)
         self.assertEqual("--net=host", cfg.agents["codex"].docker_args)
 
     def test_to_mapping_round_trip(self) -> None:
-        cfg = _ProjectConfig(path="/repo", agents={"codex": AgentConfig(base="ubuntu")})
+        cfg = ProjectConfig(path="/repo", agents={"codex": AgentConfig(base="ubuntu")})
         self.assertEqual(
             {
                 _PROJECT_PATH_KEY: "/repo",
@@ -64,7 +64,7 @@ class _ProjectConfigTests(TestCase):
         )
 
     def test_to_mapping_includes_shares(self) -> None:
-        cfg = _ProjectConfig(
+        cfg = ProjectConfig(
             path="/repo",
             agents={
                 "codex": AgentConfig(
@@ -86,7 +86,7 @@ class _ProjectConfigTests(TestCase):
         )
 
     def test_to_mapping_includes_extension_mounts(self) -> None:
-        cfg = _ProjectConfig(
+        cfg = ProjectConfig(
             path="/repo",
             agents={
                 "codex": AgentConfig(

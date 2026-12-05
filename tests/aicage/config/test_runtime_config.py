@@ -10,7 +10,7 @@ from aicage.config.config_store import SettingsStore
 from aicage.config.context import ConfigContext
 from aicage.config.extensions.loader import ExtensionMetadata
 from aicage.config.image_refs import default_extended_image_ref
-from aicage.config.project_config import AgentConfig, _AgentMounts, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig, _AgentMounts
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.config.runtime_config import (
     RunConfig,
@@ -46,7 +46,7 @@ class RuntimeConfigTests(TestCase):
             ):
                 store = SettingsStore()
                 store.save_global(
-                    _ProjectConfig(
+                    ProjectConfig(
                         path="/",
                         agents={
                             "codex": AgentConfig(
@@ -59,7 +59,7 @@ class RuntimeConfigTests(TestCase):
                 )
                 store.save_tree(
                     project_path.parent,
-                    _ProjectConfig(
+                    ProjectConfig(
                         path=str(project_path.parent),
                         agents={
                             "codex": AgentConfig(
@@ -71,7 +71,7 @@ class RuntimeConfigTests(TestCase):
                 )
                 store.save_project(
                     project_path,
-                    _ProjectConfig(
+                    ProjectConfig(
                         path=str(project_path),
                         agents={
                             "codex": AgentConfig(
@@ -157,10 +157,10 @@ class RuntimeConfigTests(TestCase):
         self,
     ) -> None:
         store = mock.Mock()
-        config = _ProjectConfig(path="/", agents={})
+        config = ProjectConfig(path="/", agents={})
         store.load_global.return_value = config
-        store.load_project.return_value = _ProjectConfig(path="/project", agents={})
-        store.load_tree.return_value = _ProjectConfig(path="/project", agents={})
+        store.load_project.return_value = ProjectConfig(path="/project", agents={})
+        store.load_tree.return_value = ProjectConfig(path="/project", agents={})
         interaction = mock.Mock()
         with (
             mock.patch(
@@ -184,10 +184,10 @@ class RuntimeConfigTests(TestCase):
 
     def test_configure_inherited_config_does_not_prefill_cli_docker_args(self) -> None:
         store = mock.Mock()
-        config = _ProjectConfig(path="/", agents={})
+        config = ProjectConfig(path="/", agents={})
         store.load_global.return_value = config
-        store.load_project.return_value = _ProjectConfig(path="/project", agents={})
-        store.load_tree.return_value = _ProjectConfig(path="/project", agents={})
+        store.load_project.return_value = ProjectConfig(path="/project", agents={})
+        store.load_tree.return_value = ProjectConfig(path="/project", agents={})
         parsed = ConfigUpdateArgs(
             dry_run=False,
             docker_args="-e GLOBAL_VAR=0",
@@ -228,17 +228,17 @@ class RuntimeConfigTests(TestCase):
 
     def test_load_run_config_switches_to_global_configuration(self) -> None:
         project_path = Path("/project")
-        project_config = _ProjectConfig(
+        project_config = ProjectConfig(
             path=str(project_path),
             agents={"codex": AgentConfig(docker_args="--project")},
         )
-        global_config = _ProjectConfig(
+        global_config = ProjectConfig(
             path="/", agents={"codex": AgentConfig(docker_args="--global")}
         )
         store = mock.Mock()
         store.load_project.return_value = project_config
         store.load_global.return_value = global_config
-        store.load_tree.return_value = _ProjectConfig(path=str(project_path))
+        store.load_tree.return_value = ProjectConfig(path=str(project_path))
         interaction = mock.Mock()
         interaction.configure_run.side_effect = [
             ConfigScopeChange(ConfigScope.GLOBAL),

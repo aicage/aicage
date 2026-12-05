@@ -3,6 +3,7 @@ from enum import StrEnum
 from typing import Literal
 
 MenuMode = Literal["ui", "none"]
+ConfigLabel = Literal["Global", "Directory tree", "Project"]
 
 
 class ConfigScope(StrEnum):
@@ -18,8 +19,13 @@ class ConfigScope(StrEnum):
             return "directory tree configuration"
         return "project configuration"
 
-
-ConfigLabel = Literal["Global", "Directory tree", "Project"]
+    @property
+    def label(self) -> ConfigLabel:
+        if self is ConfigScope.GLOBAL:
+            return "Global"
+        if self is ConfigScope.TREE:
+            return "Directory tree"
+        return "Project"
 
 
 @dataclass
@@ -41,13 +47,13 @@ class ParsedArgs:
 
 @dataclass
 class ConfigInfoArgs:
-    scope: ConfigScope | None
+    scope: ConfigScope
 
 
 @dataclass
 class ConfigRemoveArgs:
     agent: str
-    scope: ConfigScope | None
+    scope: ConfigScope
 
 
 @dataclass

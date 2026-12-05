@@ -15,7 +15,7 @@ from aicage.cli_types import (
 from aicage.config.agent.models import AgentMetadata
 from aicage.config.base.models import BaseMetadata
 from aicage.config.context import ConfigContext
-from aicage.config.project_config import _ProjectConfig
+from aicage.config.project_config import ProjectConfig
 from aicage.config.runtime_config import RunConfig
 from aicage.registry.image_selection.models import ImageSelection
 from aicage.runtime.run_args import DockerRunArgs
@@ -38,7 +38,7 @@ def _build_run_config(project_path: Path, image_ref: str) -> RunConfig:
         agent="codex",
         context=ConfigContext(
             store=mock.Mock(),
-            project_cfg=_ProjectConfig(path=str(project_path), agents={}),
+            project_cfg=ProjectConfig(path=str(project_path), agents={}),
             agents=agents,
             bases=bases,
             extensions={},
@@ -107,9 +107,9 @@ class EntrypointTests(TestCase):
         with (
             mock.patch(
                 "aicage.cli.entrypoint.parse_cli",
-                return_value=ConfigInfoArgs(scope=None),
+                return_value=ConfigInfoArgs(scope=ConfigScope.PROJECT),
             ),
-            mock.patch("aicage.cli.entrypoint.info_project_config") as info_mock,
+            mock.patch("aicage.cli.entrypoint.info_config") as info_mock,
             mock.patch("aicage.cli.entrypoint.load_run_config") as load_mock,
             mock.patch("aicage.cli.entrypoint.maybe_prompt_update") as update_mock,
             mock.patch(
@@ -121,7 +121,7 @@ class EntrypointTests(TestCase):
         self.assertEqual(0, exit_code)
         create_interaction_mock.assert_not_called()
         update_mock.assert_not_called()
-        info_mock.assert_called_once()
+        info_mock.assert_called_once_with(ConfigScope.PROJECT)
         load_mock.assert_not_called()
 
     def test_main_config_info_global(self) -> None:
@@ -130,7 +130,7 @@ class EntrypointTests(TestCase):
                 "aicage.cli.entrypoint.parse_cli",
                 return_value=ConfigInfoArgs(scope=ConfigScope.GLOBAL),
             ),
-            mock.patch("aicage.cli.entrypoint.info_project_config") as info_mock,
+            mock.patch("aicage.cli.entrypoint.info_config") as info_mock,
             mock.patch("aicage.cli.entrypoint.maybe_prompt_update") as update_mock,
             mock.patch(
                 "aicage.cli.entrypoint.create_runtime_interaction"
@@ -139,7 +139,7 @@ class EntrypointTests(TestCase):
             exit_code = main([])
 
         self.assertEqual(0, exit_code)
-        info_mock.assert_called_once_with("global")
+        info_mock.assert_called_once_with(ConfigScope.GLOBAL)
         update_mock.assert_not_called()
         interaction_mock.assert_not_called()
 
@@ -241,7 +241,7 @@ class EntrypointTests(TestCase):
         with (
             mock.patch(
                 "aicage.cli.entrypoint.parse_cli",
-                return_value=ConfigRemoveArgs("codex", None),
+                return_value=ConfigRemoveArgs("codex", ConfigScope.PROJECT),
             ),
             mock.patch("aicage.cli.entrypoint.remove_agent_config") as remove_mock,
             mock.patch("aicage.cli.entrypoint.load_run_config") as load_mock,
@@ -255,7 +255,7 @@ class EntrypointTests(TestCase):
         self.assertEqual(0, exit_code)
         create_interaction_mock.assert_not_called()
         update_mock.assert_not_called()
-        remove_mock.assert_called_once_with("codex", None)
+        remove_mock.assert_called_once_with("codex", ConfigScope.PROJECT)
         load_mock.assert_not_called()
 
     def test_main_config_global_passes_parsed_values_without_running_image_setup(

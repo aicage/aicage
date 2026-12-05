@@ -14,10 +14,10 @@ class _ConfigLocation:
 def config_location(
     store: SettingsStore,
     project_path: Path,
-    scope: ConfigScope | None,
+    scope: ConfigScope,
 ) -> _ConfigLocation:
     if scope == ConfigScope.GLOBAL:
-        return _ConfigLocation(store.global_config_path(), "Global")
+        return _ConfigLocation(store.global_config_path(), scope.label)
     if scope == ConfigScope.TREE:
-        return _ConfigLocation(store.tree_config_path(project_path), "Directory tree")
-    return _ConfigLocation(store.project_config_path(project_path), "Project")
+        return _ConfigLocation(store.tree_config_path(project_path), scope.label)
+    return _ConfigLocation(store.project_config_path(project_path), scope.label)

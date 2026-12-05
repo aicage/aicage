@@ -2,7 +2,7 @@ from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage.cli_types import ParsedArgs
-from aicage.config.project_config import AgentConfig, _AgentMounts, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig, _AgentMounts
 from aicage.config.run_config_draft import _create_run_config_draft
 from aicage.runtime.menu.textual._models import BuiltInShareSource, BuiltInShareValue
 from aicage.runtime.menu.textual.services import _share_support
@@ -16,9 +16,9 @@ class ShareSupportTests(TestCase):
         draft = _create_run_config_draft(
             project_path,
             "codex",
-            _ProjectConfig(path=str(project_path), agents={}),
+            ProjectConfig(path=str(project_path), agents={}),
             ParsedArgs(False, "", "codex", [], False, []),
-            _ProjectConfig(
+            ProjectConfig(
                 path=str(project_path),
                 agents={"codex": AgentConfig(mounts=_AgentMounts(gitconfig=True))},
             ),
@@ -55,9 +55,9 @@ class ShareSupportTests(TestCase):
         draft = _create_run_config_draft(
             project_path,
             "codex",
-            _ProjectConfig(path=str(project_path), agents={}),
+            ProjectConfig(path=str(project_path), agents={}),
             ParsedArgs(False, "", "codex", [], False, []),
-            _ProjectConfig(
+            ProjectConfig(
                 path=str(project_path),
                 agents={"codex": AgentConfig(extensions=["gh"])},
             ),

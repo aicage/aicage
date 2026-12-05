@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from aicage.config.config_store import SettingsStore
-from aicage.config.project_config import AgentConfig, _ProjectConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.constants import DEFAULT_EXTENDED_IMAGE_NAME
 from aicage.paths import container_project_path
 
@@ -32,7 +32,7 @@ def test_global_config_inherits_shares_extensions_and_docker_args(
     copy_marker_extension_sample(custom_extensions_dir() / "marker")
     store = SettingsStore()
     store.save_global(
-        _ProjectConfig(
+        ProjectConfig(
             path="/",
             agents={
                 "copilot": AgentConfig(
@@ -88,7 +88,7 @@ def test_tree_config_inherits_shares_extensions_and_docker_args(
     store = SettingsStore()
     store.save_tree(
         workspace.parent,
-        _ProjectConfig(
+        ProjectConfig(
             path=str(workspace.parent),
             agents={
                 "copilot": AgentConfig(

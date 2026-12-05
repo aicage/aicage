@@ -11,7 +11,7 @@ class ConfigScopeTests(TestCase):
         store = mock.Mock()
         store.project_config_path.return_value = path
 
-        result = config_location(store, Path("project"), None)
+        result = config_location(store, Path("project"), ConfigScope.PROJECT)
 
         self.assertEqual(_ConfigLocation(path, "Project"), result)
 

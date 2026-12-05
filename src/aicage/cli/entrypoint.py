@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 from aicage import __version__
 from aicage._logging import get_logger
-from aicage.cli._info_config import info_project_config
+from aicage.cli._info_config import info_config
 from aicage.cli._parse import parse_cli
 from aicage.cli._remove_config import remove_agent_config
 from aicage.cli._version_check import maybe_prompt_update
@@ -13,7 +13,6 @@ from aicage.cli_types import (
     CliArgs,
     ConfigInfoArgs,
     ConfigRemoveArgs,
-    ConfigScope,
     ConfigUpdateArgs,
 )
 from aicage.config.runtime_config import (
@@ -42,7 +41,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         parsed: CliArgs = parse_cli(parsed_argv)
         if isinstance(parsed, ConfigInfoArgs):
-            _info_config(parsed.scope)
+            info_config(parsed.scope)
             return exit_code
         if isinstance(parsed, ConfigRemoveArgs):
             remove_agent_config(parsed.agent, parsed.scope)
@@ -94,13 +93,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.exception("Unhandled exception during CLI execution")
         exit_code = 1
     return exit_code
-
-
-def _info_config(scope: ConfigScope | None) -> None:
-    if scope is None:
-        info_project_config()
-    else:
-        info_project_config(scope)
 
 
 def _print_docker_error(exc: DockerError) -> None:

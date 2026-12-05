@@ -7,8 +7,8 @@ from aicage.config.project_config import (
     MOUNT_GITCONFIG_KEY,
     MOUNT_GNUPG_KEY,
     AgentConfig,
+    ProjectConfig,
     _AgentMounts,
-    _ProjectConfig,
 )
 from aicage.config.run_config_draft import RunConfigDraft, _create_run_config_draft
 from aicage.runtime.docker_args.mount_preferences import (
@@ -145,9 +145,9 @@ class MountPreferencesTests(TestCase):
         draft = _create_run_config_draft(
             project_path,
             "codex",
-            _ProjectConfig(path=str(project_path), agents={"codex": agent_cfg}),
+            ProjectConfig(path=str(project_path), agents={"codex": agent_cfg}),
             _build_parsed(git=False, ssh=True, gpg=False),
-            _ProjectConfig(
+            ProjectConfig(
                 path=str(project_path),
                 agents={
                     "codex": AgentConfig(
@@ -186,7 +186,7 @@ class MountPreferencesTests(TestCase):
         draft = _create_run_config_draft(
             project_path,
             "codex",
-            _ProjectConfig(path=str(project_path), agents={}),
+            ProjectConfig(path=str(project_path), agents={}),
             ConfigUpdateArgs(
                 False,
                 "",
@@ -200,7 +200,7 @@ class MountPreferencesTests(TestCase):
                 gpg=False,
                 scope=ConfigScope.TREE,
             ),
-            _ProjectConfig(
+            ProjectConfig(
                 path=str(project_path),
                 agents={
                     "codex": AgentConfig(
@@ -224,7 +224,7 @@ class MountPreferencesTests(TestCase):
 
 
 def _build_context(agent_cfg: AgentConfig) -> ConfigContext:
-    project_cfg = _ProjectConfig(path="/test-tmp/project", agents={"codex": agent_cfg})
+    project_cfg = ProjectConfig(path="/test-tmp/project", agents={"codex": agent_cfg})
     return ConfigContext(
         store=mock.Mock(),
         project_cfg=project_cfg,
@@ -239,7 +239,7 @@ def _build_draft(agent_cfg: AgentConfig, parsed: ParsedArgs) -> RunConfigDraft:
     return _create_run_config_draft(
         project_path,
         "codex",
-        _ProjectConfig(path=str(project_path), agents={"codex": agent_cfg}),
+        ProjectConfig(path=str(project_path), agents={"codex": agent_cfg}),
         parsed,
     )
 
