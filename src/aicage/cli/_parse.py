@@ -19,6 +19,7 @@ from aicage.config.base.loader import load_bases
 from aicage.config.errors import ConfigError
 
 _MAX_CONFIG_TOKENS = 3
+_INLINE_CONFIG_UPDATE_TOKENS = 2
 _DRY_RUN_OPTION = "--dry-run"
 _MENU_OPTION = "--menu"
 _DOCKER_OPTION = "--docker"
@@ -165,6 +166,7 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
             "  aicage --config remove <global|tree> <agent>\n"
             "  aicage --config global <agent>\n"
             "  aicage --config tree <agent>\n"
+            "  aicage [<options>] --config <global|tree> <agent>\n"
             "  aicage [<docker-args>] --config <global|tree> -- <agent>\n"
             "  aicage --version\n\n"
             "Arguments:\n"
@@ -306,32 +308,24 @@ def _parse_config_command(
     raw_action = config_tokens[0]
     config_action = _normalize_config_action(raw_action)
     if _is_config_update(config_action, config_tokens, post_argv):
-        if opts.dry_run:
-            raise CliError("--dry-run cannot be used when updating configuration.")
-        if opts.acp_wsl:
-            raise CliError("--acp-wsl cannot be used when updating configuration.")
         if post_argv is None or len(post_argv) != 1:
             raise CliError(
                 "Configuration updates require exactly one agent after '--'."
             )
-        scope = _config_scope(config_action)
-        if scope is None:
+        update_scope = _config_scope(config_action)
+        if update_scope is None:
             raise CliError("Configuration updates require a global or tree scope.")
-        return ConfigUpdateArgs(
-            opts.dry_run,
-            " ".join(remaining).strip(),
-            post_argv[0],
-            [],
-            opts.docker,
-            opts.share,
-            opts.menu,
-            extensions=opts.extension,
-            git=opts.git,
-            ssh=opts.ssh,
-            gpg=opts.gpg,
-            base=opts.base,
-            scope=scope,
+        return _config_update_args(
+            opts, " ".join(remaining).strip(), post_argv[0], update_scope
         )
+    if (
+        config_action in {"global", "tree"}
+        and len(config_tokens) == 1
+        and post_argv is None
+        and len(remaining) == 1
+    ):
+        scope: ConfigScope = "global" if config_action == "global" else "tree"
+        return _config_update_args(opts, "", remaining[0], scope)
     if (
         remaining
         or post_argv
@@ -345,6 +339,8 @@ def _parse_config_command(
         or opts.ssh is not None
         or opts.gpg is not None
         or opts.menu != "ui"
+    ) and not _is_inline_config_update(
+        config_action, config_tokens, remaining, post_argv
     ):
         raise CliError("No additional arguments are allowed with --config.")
     if config_action == "remove":
@@ -355,10 +351,23 @@ def _parse_config_command(
         return ConfigInfoArgs(config_scope)
     if config_agent is None:
         raise CliError(f"An agent is required with '--config {config_action}'.")
+    return _config_update_args(opts, "", config_agent, config_action)
+
+
+def _config_update_args(
+    opts: argparse.Namespace,
+    docker_args: str,
+    agent: str,
+    scope: ConfigScope,
+) -> ConfigUpdateArgs:
+    if opts.dry_run:
+        raise CliError("--dry-run cannot be used when updating configuration.")
+    if opts.acp_wsl:
+        raise CliError("--acp-wsl cannot be used when updating configuration.")
     return ConfigUpdateArgs(
         opts.dry_run,
-        "",
-        config_agent,
+        docker_args,
+        agent,
         [],
         opts.docker,
         opts.share,
@@ -368,7 +377,7 @@ def _parse_config_command(
         ssh=opts.ssh,
         gpg=opts.gpg,
         base=opts.base,
-        scope=config_action,
+        scope=scope,
     )
 
 
@@ -381,6 +390,20 @@ def _is_config_update(
         config_action in {"global", "tree"}
         and len(config_tokens) == 1
         and post_argv is not None
+    )
+
+
+def _is_inline_config_update(
+    config_action: _ConfigAction,
+    config_tokens: list[str],
+    remaining: list[str],
+    post_argv: list[str] | None,
+) -> bool:
+    return (
+        config_action in {"global", "tree"}
+        and len(config_tokens) == _INLINE_CONFIG_UPDATE_TOKENS
+        and not remaining
+        and post_argv is None
     )
 
 
