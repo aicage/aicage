@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-07
+
+### Changed
+
+- `--docker` now accepts `on` or `off`; using `--docker` without a value continues to enable Docker access.
+- Global and directory-tree configuration updates can now take the agent name as the normal positional argument, without
+  requiring `--`.
+
+### Fixed
+
+- Inherited bases, mount preferences, extension mounts, and custom shares are now applied consistently across the
+  configuration UI and non-interactive runs. Higher-scope custom shares keep their access mode when reused at a lower
+  scope.
+- One-run non-interactive options for Docker, Git, SSH, GnuPG, custom shares, extensions, and raw Docker arguments no
+  longer persist into saved configuration or through the configuration UI.
+- On Linux, GnuPG credential forwarding now starts the host GnuPG agent when needed and falls back to the credential
+  container if its socket is unavailable.
+
 ## [1.8.0] - 2026-12-02
 
 ### Added
