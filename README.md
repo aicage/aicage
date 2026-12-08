@@ -211,7 +211,7 @@ The complete user documentation lives in the [aicage.wiki](https://github.com/ai
 - Use proxies:
   - `aicage` forwards `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, and `NO_PROXY`.
   - See [CLI options](https://github.com/aicage/aicage/wiki/CLI-Options).
-- Use host networking or custom networks:
+- Use host networking, proxy or custom networks:
   - See [Host networking](https://github.com/aicage/aicage/wiki/Host-Networking).
 - On macOS with native Docker:
   - See [Known hiccups](https://github.com/aicage/aicage/wiki/Known-Hiccups) for the current support caveat.
