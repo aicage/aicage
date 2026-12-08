@@ -6,7 +6,6 @@ from aicage.runtime.menu.textual._models import (
     BuiltInShareSource,
     BuiltInShareValue,
     ExtrasValues,
-    SharesValues,
 )
 from aicage.runtime.menu.textual.services import summary
 
@@ -61,29 +60,6 @@ class OverviewSummaryTests(TestCase):
 
         self.assertEqual(["/test-tmp/logs"], values.shares)
         self.assertEqual([built_in_share], values.built_in_shares)
-
-    def test_list_summary_returns_none_for_empty(self) -> None:
-        self.assertEqual("none", summary._list_summary([]))
-
-    def test_shares_summary_formats_values(self) -> None:
-        summary_text = summary._shares_summary(
-            SharesValues(
-                ["/test-tmp/logs"],
-                [
-                    BuiltInShareValue(
-                        BuiltInShareSource.GIT_SUPPORT,
-                        "gitconfig",
-                        "Git config",
-                        "/test-tmp/gitconfig",
-                        None,
-                        True,
-                    )
-                ],
-            )
-        )
-
-        self.assertIn("/test-tmp/logs", summary_text)
-        self.assertIn("git config", summary_text)
 
     def test_extras_summary_formats_values(self) -> None:
         summary_text = summary.extras_summary(ExtrasValues("--rm"))

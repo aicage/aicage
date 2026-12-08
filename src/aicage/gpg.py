@@ -86,10 +86,6 @@ def _capture_stdout(command: list[str]) -> str | None:
     return result.stdout if result.returncode == 0 else None
 
 
-def _resolve_gpg_secret_key_fingerprints() -> list[str]:
-    return resolve_gpg_signing_key_state()[0]
-
-
 def _configured_gpg_public_files(config: Path, home: Path) -> list[Path]:
     paths: list[Path] = []
     for line in config.read_text(encoding="utf-8").splitlines():

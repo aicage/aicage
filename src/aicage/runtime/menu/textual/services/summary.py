@@ -32,25 +32,5 @@ def extensions_summary(selected_extensions: list[str]) -> str:
     return f"{len(selected_extensions)} selected"
 
 
-def _list_summary(values: list[str]) -> str:
-    if not values:
-        return "none"
-    return ", ".join(values)
-
-
-def _shares_summary(values: SharesValues) -> str:
-    parts: list[str] = []
-    if values.shares:
-        parts.append(_list_summary(values.shares))
-    built_in_labels = [
-        item.label.lower() for item in values.built_in_shares if item.enabled
-    ]
-    if built_in_labels:
-        parts.append(", ".join(built_in_labels))
-    if not parts:
-        return "none"
-    return ", ".join(parts)
-
-
 def extras_summary(values: ExtrasValues) -> str:
     return "yes" if values.docker_args or values.inherited_docker_args else "none"

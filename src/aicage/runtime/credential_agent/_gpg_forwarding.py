@@ -231,13 +231,6 @@ def _gpg_direct_target_args(socket: Path, gpg_home: Path) -> Iterator[list[Mount
         ]
 
 
-def _gpg_support_mounts(gpg_home: Path) -> list[BindMountSpec]:
-    return [
-        BindMountSpec(path, container_project_path(path), True)
-        for path in resolve_gpg_public_files(gpg_home)
-    ]
-
-
 def _copy_gpg_support_files(gpg_home: Path, client_home: Path) -> None:
     for path in resolve_gpg_public_files(gpg_home):
         try:
