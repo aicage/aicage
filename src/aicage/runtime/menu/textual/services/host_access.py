@@ -186,12 +186,3 @@ def apply_host_access(
             continue
         if option.key == "docker":
             draft.agent_cfg.mounts.docker = option.enabled
-
-
-def _apply_confirmed_host_access(
-    draft: RunConfigDraft,
-    built_in_shares: list[BuiltInShareValue],
-    custom_shares: list[CustomShareValue],
-    docker_options: list[DockerOptionValue],
-) -> None:
-    apply_host_access(draft, built_in_shares, custom_shares, docker_options)

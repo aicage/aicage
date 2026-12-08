@@ -36,8 +36,10 @@ Meaning:
 ## Visibility rules
 
 - Defining scope: anything not used outside its defining scope must be prefixed with `_`.
-- Module scope: functions, constants, and classes used outside their module must be public; if used only inside the
-  module, prefix with `_`.
+- Module scope: functions, constants, and classes used outside their package hierarchy must be public; if used only
+  inside that hierarchy, prefix with `_`.
+- A `_`-prefixed module symbol is package-internal. It may be imported or accessed by sibling, parent, or child
+  modules in the same package hierarchy, but not from an unrelated package.
 - Class scope: methods and attributes used outside their defining class must be public; if used only inside the class,
   prefix with `_`.
 - Package scope: modules/files imported from outside the package must be public; if used only inside the package, prefix

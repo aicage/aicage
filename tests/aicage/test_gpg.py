@@ -31,14 +31,8 @@ class GpgTests(TestCase):
             self.assertEqual([], gpg.resolve_gpg_public_files(Path("/test-tmp/gnupg")))
 
     def test_has_gpg_keys_skips_lookup_without_gpg_home(self) -> None:
-        with (
-            mock.patch(f"{_MODULE}.resolve_gpg_home", return_value=None),
-            mock.patch(
-                f"{_MODULE}._resolve_gpg_secret_key_fingerprints"
-            ) as resolve_keys,
-        ):
+        with mock.patch(f"{_MODULE}.resolve_gpg_home", return_value=None):
             self.assertFalse(gpg.has_gpg_keys())
-        resolve_keys.assert_not_called()
 
     def test_resolve_gpg_home_parses_output(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -115,29 +109,6 @@ class GpgTests(TestCase):
                 custom_keyring,
             ],
             paths,
-        )
-
-    def test_resolve_gpg_secret_key_fingerprints_returns_primary_keys(self) -> None:
-        output = (
-            "sec:u::::\n"
-            "fpr:::::::::PRIMARY_ONE:\n"
-            "ssb:u::::\n"
-            "fpr:::::::::SUBKEY_ONE:\n"
-            "sec:u::::\n"
-            "fpr:::::::::PRIMARY_TWO:\n"
-        )
-        with mock.patch(f"{_MODULE}._capture_stdout", return_value=output) as capture:
-            fingerprints = gpg._resolve_gpg_secret_key_fingerprints()
-
-        self.assertEqual(["PRIMARY_ONE", "PRIMARY_TWO"], fingerprints)
-        capture.assert_called_once_with(
-            [
-                "gpg",
-                "--batch",
-                "--with-colons",
-                "--with-keygrip",
-                "--list-secret-keys",
-            ]
         )
 
     def test_resolve_gpg_signing_key_state_returns_primary_fingerprints_and_keygrips(

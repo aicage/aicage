@@ -45,13 +45,16 @@ tests/
 
 - Explicit imports only (no implicit test discovery tricks)
 - Shared helpers MUST live in test packages, never as loose files
-- Testing private functions (`_internal_fn`) is allowed **only if they contain real logic**
+- Testing private functions (`_internal_fn`) is allowed **only if they contain real logic**. This does not make them
+  callable from an unrelated production package.
 
 ## Required Test Coverage For Symbols
 
 - Identify every public and package-private method in `src`.
   - Public: method name does not start with `_` in any module.
   - Package-private: module filename starts with `_` and method name does not start with `_`.
+  - Package-internal: method name starts with `_`, regardless of the module filename. It is private to its package
+    hierarchy and is not a public API.
 - Includes module-level functions and class methods (instance, class, and static methods).
 - Exclude dunder methods like `__init__` and `__call__`.
 - Exclude methods defined on Protocol classes (for example, `typing.Protocol`).

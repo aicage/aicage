@@ -10,21 +10,25 @@ expansion, and make reviews and refactors safer.
 - It makes static checks less reliable because visibility is no longer derived from the identifier name.
 - It encourages implicit APIs that are harder to track during refactors.
 
-Instead, public symbols must be named without a leading underscore and be used outside their module.
+Instead, public symbols must be named without a leading underscore and be used outside their package.
 
 ## Visibility rules
 
-- Module scope: functions, classes, and constants used outside their module are public. Otherwise, they
-  must be prefixed with ``_``.
+- Module scope: functions, classes, and constants used outside their package hierarchy are public. Otherwise, they
+  must be prefixed with ``_``. An underscore-prefixed symbol may be used in production by sibling, parent, or child
+  modules in the same package hierarchy, but not by an unrelated package.
 - Package scope: files imported outside their package are public. Internal-only files should be prefixed
-  with ``_``.
+  with ``_``. A public-named symbol in an underscore-prefixed module is package-private: it may be used by another
+  module in the same package, but not outside that package.
 - Class scope: methods and attributes used outside the class are public. Internal-only members must be
   prefixed with ``_``.
 
 ## How enforcement works
 
 - ``tests/repo_rules/test_visibility.py`` rejects any use of ``__all__``.
-- The same test suite flags private modules or symbols referenced outside their scope.
-- The public-symbol usage test reports public symbols that are never used outside their defining module.
+- The same test suite flags private symbols or package-private modules referenced outside their package hierarchy.
+- Private symbols and package-private modules must have production usage inside their package hierarchy.
+- Public symbols in package-private modules must be used outside their defining module. Public symbols in public
+  modules must be used outside their package.
 
 These checks ensure the public surface stays intentional and small, while private helpers remain private.

@@ -22,10 +22,6 @@ DEFAULT_IMAGE_BASE: str = "ubuntu"
 DEFAULT_EXTENDED_IMAGE_NAME: str = "aicage-extended"
 
 IMAGE_REGISTRY: str = "ghcr.io"
-_IMAGE_REGISTRY_API_URL: str = "https://ghcr.io/v2"
-_IMAGE_REGISTRY_API_TOKEN_URL: str = (
-    "https://ghcr.io/token?service=ghcr.io&scope=repository"
-)
 
 _COSIGN_IMAGE_NAME: str = "ghcr.io/sigstore/cosign/cosign"
 # _COSIGN_IMAGE_DIGEST holds the digest of
