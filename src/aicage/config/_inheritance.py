@@ -33,36 +33,6 @@ def merge_project_configs(
     return result
 
 
-def rebase_agent_config(
-    effective: AgentConfig,
-    inherited: AgentConfig | None,
-) -> AgentConfig:
-    inherited_config = inherited or AgentConfig()
-    return AgentConfig(
-        base=effective.base if effective.base != inherited_config.base else None,
-        docker_args=_local_docker_args(
-            effective.docker_args, inherited_config.docker_args
-        ),
-        mounts=_local_mounts(effective.mounts, inherited_config.mounts),
-        image_ref=(
-            effective.image_ref
-            if effective.image_ref != inherited_config.image_ref
-            else None
-        ),
-        extensions=[
-            extension
-            for extension in effective.extensions
-            if extension not in inherited_config.extensions
-        ],
-        shares=_local_shares(effective.shares, inherited_config.shares),
-        extension_mounts={
-            key: value
-            for key, value in effective.extension_mounts.items()
-            if inherited_config.extension_mounts.get(key) != value
-        },
-    )
-
-
 def _merge_agent_configs(
     inherited: AgentConfig | None,
     local: AgentConfig,
@@ -103,37 +73,6 @@ def _merge_mounts(
             for name in ("gitconfig", "gitroot", "gnupg", "ssh", "docker")
         }
     )
-
-
-def _local_docker_args(effective: str, inherited: str) -> str:
-    if not inherited:
-        return effective
-    prefix = f"{inherited} "
-    if effective.startswith(prefix):
-        return effective.removeprefix(prefix)
-    return effective
-
-
-def _local_mounts(
-    effective: _AgentMounts,
-    inherited: _AgentMounts,
-) -> _AgentMounts:
-    return _AgentMounts(
-        **{
-            name: (
-                getattr(effective, name)
-                if getattr(effective, name) != getattr(inherited, name)
-                else None
-            )
-            for name in ("gitconfig", "gitroot", "gnupg", "ssh", "docker")
-        }
-    )
-
-
-def _local_shares(effective: list[str], inherited: list[str]) -> list[str]:
-    if effective[: len(inherited)] == inherited:
-        return effective[len(inherited) :]
-    return effective
 
 
 def _merge_extension_ids(

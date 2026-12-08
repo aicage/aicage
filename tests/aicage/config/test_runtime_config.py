@@ -226,7 +226,7 @@ class RuntimeConfigTests(TestCase):
 
         store.save_global.assert_called_once_with(config)
 
-    def test_load_run_config_switches_to_global_configuration(self) -> None:
+    def test_load_run_config_switches_to_stored_global_configuration(self) -> None:
         project_path = Path("/project")
         project_config = ProjectConfig(
             path=str(project_path),
@@ -240,10 +240,17 @@ class RuntimeConfigTests(TestCase):
         store.load_global.return_value = global_config
         store.load_tree.return_value = ProjectConfig(path=str(project_path))
         interaction = mock.Mock()
-        interaction.configure_run.side_effect = [
-            ConfigScopeChange(ConfigScope.GLOBAL),
-            self._selection_result(),
-        ]
+
+        def configure_run(
+            draft: RunConfigDraft, _context: object, _agent: str
+        ) -> object:
+            if draft.scope == ConfigScope.PROJECT:
+                draft.pending_git_mounts.add("gitconfig")
+                return ConfigScopeChange(ConfigScope.GLOBAL)
+            self.assertEqual(set(), draft.pending_git_mounts)
+            return self._selection_result()
+
+        interaction.configure_run.side_effect = configure_run
 
         with (
             mock.patch(
@@ -268,7 +275,7 @@ class RuntimeConfigTests(TestCase):
         self.assertEqual(2, interaction.configure_run.call_count)
         global_draft = interaction.configure_run.call_args_list[1].args[0]
         self.assertEqual("global", global_draft.scope)
-        self.assertEqual("--global --project", global_draft.agent_cfg.docker_args)
+        self.assertEqual("--global", global_draft.agent_cfg.docker_args)
         store.save_global.assert_called_once_with(global_config)
 
     def test_load_run_config_reads_docker_args_and_mount_prefs(self) -> None:
