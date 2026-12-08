@@ -106,7 +106,7 @@ class VisibilityRulesTests(TestCase):
             [], violations, f"Found runtime imports or exec/eval usage: {violations}"
         )
 
-    def test_public_symbols_are_used_outside_module(self) -> None:
+    def test_package_private_symbols_are_used_outside_module(self) -> None:
         repo_root = _repo_root()
         src_dir = repo_root / "src"
         modules = _collect_module_info(src_dir)
@@ -114,6 +114,8 @@ class VisibilityRulesTests(TestCase):
         script_targets = _project_script_targets(repo_root)
         violations: list[str] = []
         for module_name, info in modules.items():
+            if not _is_package_private_module(info.path):
+                continue
             used_symbols = usage.get(module_name, set())
             for symbol in sorted(info.public_symbols):
                 if (
@@ -127,7 +129,7 @@ class VisibilityRulesTests(TestCase):
         self.assertEqual(
             [],
             violations,
-            f"Found public symbols without external usage: {violations}",
+            f"Found package-private symbols without external module usage: {violations}",
         )
 
     def test_public_symbols_are_used_outside_package(self) -> None:
@@ -191,6 +193,54 @@ class VisibilityRulesTests(TestCase):
             f"Found public modules without external usage: {violations}",
         )
 
+    def test_package_private_modules_are_used_inside_package(self) -> None:
+        repo_root = _repo_root()
+        src_dir = repo_root / "src"
+        modules = _collect_module_info(src_dir)
+        usage = _collect_module_usage(modules)
+        violations: list[str] = []
+        for module_name, info in modules.items():
+            if not _is_package_private_module(info.path):
+                continue
+            module_package = _current_package(module_name, info.path)
+            importers = usage.get(module_name, set())
+            if any(
+                _package_starts_with(
+                    _current_package(importer, modules[importer].path), module_package
+                )
+                for importer in importers
+            ):
+                continue
+            violations.append(f"{info.path.relative_to(repo_root)}:{module_name}")
+
+        self.assertEqual(
+            [],
+            violations,
+            f"Found unused package-private modules: {violations}",
+        )
+
+    def test_package_internal_symbols_are_used_inside_package(self) -> None:
+        repo_root = _repo_root()
+        src_dir = repo_root / "src"
+        modules = _collect_module_info(src_dir)
+        package_usage = _collect_package_symbol_usage(modules)
+        violations: list[str] = []
+        for module_name, info in modules.items():
+            path = info.path
+            if path.name == "_version.py":
+                continue
+            tree = _parse_tree(path)
+            used_symbols = _module_symbol_usage(tree) | package_usage[module_name]
+            for symbol in sorted(_package_internal_symbols(tree)):
+                if symbol not in used_symbols:
+                    violations.append(f"{path.relative_to(repo_root)}:{symbol}")
+
+        self.assertEqual(
+            [],
+            violations,
+            f"Found unused package-internal symbols: {violations}",
+        )
+
 
 def _repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
@@ -234,6 +284,12 @@ def _current_package(module_name: str, path: Path) -> list[str]:
 
 def _is_dunder_name(name: str) -> bool:
     return name.startswith("__") and name.endswith("__")
+
+
+def _is_package_private_module(path: Path) -> bool:
+    return path.name not in {"__init__.py", "__main__.py", "_version.py"} and (
+        path.stem.startswith("_")
+    )
 
 
 def _is_root_version_import(module_name: str, imported: str) -> bool:
@@ -282,7 +338,7 @@ def _iter_private_symbol_imports(tree: ast.AST, path: Path, src_dir: Path) -> li
         resolved_module_name = _resolve_import_from_module_name(node, current_package)
         if resolved_module_name is None:
             continue
-        imported_package = _current_package(resolved_module_name, path)
+        imported_package = _module_package(resolved_module_name)
         same_package = _package_starts_with(
             current_package, imported_package
         ) or _package_starts_with(imported_package, current_package)
@@ -300,6 +356,10 @@ def _iter_private_symbol_imports(tree: ast.AST, path: Path, src_dir: Path) -> li
                 continue
             imports.append(imported_name)
     return imports
+
+
+def _module_package(module_name: str) -> list[str]:
+    return module_name.split(".")[:-1]
 
 
 def _resolve_import_from_module_name(
@@ -491,6 +551,59 @@ def _public_symbols(tree: ast.AST) -> set[str]:
             if not node.target.id.startswith("_"):
                 symbols.add(node.target.id)
     return symbols
+
+
+def _package_internal_symbols(tree: ast.AST) -> set[str]:
+    symbols: set[str] = set()
+    if not isinstance(tree, ast.Module):
+        return symbols
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if node.name.startswith("_") and not _is_dunder_name(node.name):
+                symbols.add(node.name)
+            continue
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        else:
+            continue
+        for target in targets:
+            if isinstance(target, ast.Name) and target.id.startswith("_"):
+                if not _is_dunder_name(target.id):
+                    symbols.add(target.id)
+    return symbols
+
+
+def _module_symbol_usage(tree: ast.AST) -> set[str]:
+    return {
+        node.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
+    }
+
+
+def _collect_package_symbol_usage(
+    modules: dict[str, _ModuleInfo],
+) -> dict[str, set[str]]:
+    usage: dict[str, set[str]] = {name: set() for name in modules}
+    for importer_name, importer_info in modules.items():
+        importer_package = _current_package(importer_name, importer_info.path)
+        importer_tree = _parse_tree(importer_info.path)
+        for imported_module, imported_symbol in _collect_from_imports(
+            importer_tree, importer_package
+        ):
+            imported_info = modules.get(imported_module)
+            if imported_info is None:
+                continue
+            imported_package = _current_package(imported_module, imported_info.path)
+            if not (
+                _package_starts_with(importer_package, imported_package)
+                or _package_starts_with(imported_package, importer_package)
+            ):
+                continue
+            usage[imported_module].add(imported_symbol)
+    return usage
 
 
 def _collect_symbol_usage(modules: dict[str, _ModuleInfo]) -> dict[str, set[str]]:
