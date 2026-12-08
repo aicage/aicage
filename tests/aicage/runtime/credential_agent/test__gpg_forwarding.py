@@ -249,7 +249,7 @@ class GpgForwardingTests(TestCase):
             mock.patch.object(_gpg_forwarding, "_GPG", "/usr/bin/gpg"),
             mock.patch.object(
                 _gpg_forwarding,
-                "_resolve_host_gpg_signing_key_state",
+                "resolve_gpg_signing_key_state",
                 return_value=(["FIRST", "SECOND"], set()),
             ),
             mock.patch.object(
@@ -281,7 +281,7 @@ class GpgForwardingTests(TestCase):
             mock.patch.object(_gpg_forwarding, "_GPG", "/usr/bin/gpg"),
             mock.patch.object(
                 _gpg_forwarding,
-                "_resolve_host_gpg_signing_key_state",
+                "resolve_gpg_signing_key_state",
                 return_value=(["FINGERPRINT"], set()),
             ),
             mock.patch.object(
@@ -301,7 +301,7 @@ class GpgForwardingTests(TestCase):
             mock.patch.object(_gpg_forwarding, "_GPG", "/usr/bin/gpg"),
             mock.patch.object(
                 _gpg_forwarding,
-                "_resolve_host_gpg_signing_key_state",
+                "resolve_gpg_signing_key_state",
                 return_value=(["FINGERPRINT"], set()),
             ),
             mock.patch.object(
