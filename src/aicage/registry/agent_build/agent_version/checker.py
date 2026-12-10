@@ -4,22 +4,26 @@ from aicage._logging import get_logger
 from aicage.config.agent.models import AgentMetadata
 from aicage.constants import VERSION_CHECK_IMAGE
 from aicage.registry._errors import RegistryError
-from aicage.reporting import OperationReporter
+from aicage.registry.ensure_util_image import _UtilityImageOperation
 
-from ._command import run_host, run_version_check_image
+from ._command import run_host
+from ._images import VersionCheckImageOperation
 from ._store import VersionCheckStore
 
 
 class AgentVersionChecker:
-    def __init__(self, store: VersionCheckStore | None = None) -> None:
-        self._store = store or VersionCheckStore()
+    def __init__(
+        self,
+        version_check_image_operation: VersionCheckImageOperation,
+    ) -> None:
+        self._version_check_image_operation = version_check_image_operation
+        self._store = VersionCheckStore()
 
     def get_version(
         self,
         agent_name: str,
         agent_metadata: AgentMetadata,
         definition_dir: Path,
-        reporter: OperationReporter,
     ) -> str:
         logger = get_logger()
         script_path = definition_dir / "version.sh"
@@ -42,10 +46,9 @@ class AgentVersionChecker:
         )
         errors.append(host_result.error)
 
-        image_result = run_version_check_image(
+        image_result = self._version_check_image_operation.run(
             VERSION_CHECK_IMAGE,
             definition_dir,
-            reporter=reporter,
         )
         if image_result.success:
             logger.info(
@@ -71,3 +74,9 @@ class AgentVersionChecker:
             return cached_version
         logger.error("Version check failed for %s: %s", agent_name, "; ".join(errors))
         raise RegistryError("; ".join(errors))
+
+
+def create_agent_version_checker(
+    utility_image_operation: _UtilityImageOperation,
+) -> AgentVersionChecker:
+    return AgentVersionChecker(VersionCheckImageOperation(utility_image_operation))

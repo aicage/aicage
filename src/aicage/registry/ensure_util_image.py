@@ -8,7 +8,6 @@ from aicage.docker.query import cleanup_old_digest, get_local_repo_digest_for_re
 from aicage.registry._logs import pull_log_path
 from aicage.registry._signature import SignatureVerificationOperation
 from aicage.registry.digest.remote_digest import get_remote_digest
-from aicage.reporting import OperationReporter
 
 
 class UtilImageSetupAction(Enum):
@@ -49,19 +48,6 @@ class _UtilityImageOperation:
         self._signature_verification.resolve_verified_digest(image_ref)
         self._pull_operation.pull(image_ref, pull_log_path(image_ref))
         cleanup_old_digest(repository, local_digest, image_ref)
-
-
-def ensure_util_image(
-    image_ref: str,
-    reporter: OperationReporter,
-    *,
-    setup_action: UtilImageSetupAction | None = None,
-) -> None:
-    pull_operation = PullOperation(reporter)
-    _UtilityImageOperation(
-        SignatureVerificationOperation(pull_operation),
-        pull_operation,
-    ).ensure(image_ref, setup_action=setup_action)
 
 
 def _repository(image_ref: str) -> str:

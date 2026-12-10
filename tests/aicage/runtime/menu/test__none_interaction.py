@@ -1,6 +1,8 @@
 from pathlib import Path
 from unittest import TestCase, mock
 
+from dependency_injector import providers
+
 from aicage.cli_types import ConfigScope, ConfigUpdateArgs, ParsedArgs
 from aicage.config.project_config import AgentConfig
 from aicage.registry.image_selection.interaction import (
@@ -241,18 +243,22 @@ class ExecuteImageSetupTests(TestCase):
         )
 
 
-class ExecuteOperationTests(TestCase):
+class ExecuteUtilityImageSetupTests(TestCase):
     @staticmethod
-    def test_execute_operation() -> None:
-        reporter = mock.Mock()
-        resolved = _none_interaction._NoneInteraction(
-            _build_execution_container(reporter)
+    def test_execute_utility_image_setup() -> None:
+        utility_image_operation = mock.Mock()
+        execution_container = _build_execution_container(mock.Mock())
+        execution_container.utility_image_operation.override(
+            providers.Object(utility_image_operation)
         )
-        operation = mock.Mock()
+        resolved = _none_interaction._NoneInteraction(execution_container)
 
-        resolved.execute_operation(operation)
+        resolved.execute_utility_image_setup("image:tag", mock.Mock())
 
-        operation.assert_called_once_with(reporter)
+        utility_image_operation.ensure.assert_called_once_with(
+            "image:tag",
+            setup_action=mock.ANY,
+        )
 
 
 class RuntimeUpdateTests(TestCase):

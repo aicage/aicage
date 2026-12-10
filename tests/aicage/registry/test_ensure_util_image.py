@@ -1,6 +1,8 @@
 from unittest import TestCase, mock
 
+from aicage.docker.pull import PullOperation
 from aicage.registry import ensure_util_image
+from aicage.registry._signature import SignatureVerificationOperation
 
 
 class EnsureUtilImageTests(TestCase):
@@ -75,7 +77,7 @@ class EnsureUtilImageTests(TestCase):
             mock.patch.object(ensure_util_image.PullOperation, "pull") as pull_mock,
             mock.patch.object(ensure_util_image, "cleanup_old_digest") as cleanup_mock,
         ):
-            ensure_util_image.ensure_util_image("example/image:tag", mock.Mock())
+            _utility_image_operation().ensure("example/image:tag")
 
         pull_mock.assert_called_once()
         cleanup_mock.assert_called_once()
@@ -96,10 +98,17 @@ class EnsureUtilImageTests(TestCase):
             mock.patch.object(ensure_util_image.PullOperation, "pull"),
             mock.patch.object(ensure_util_image, "cleanup_old_digest"),
         ):
-            ensure_util_image.ensure_util_image(
+            _utility_image_operation().ensure(
                 "example/image:tag",
-                mock.Mock(),
                 setup_action=ensure_util_image.UtilImageSetupAction.SETUP,
             )
 
         plan_mock.assert_not_called()
+
+
+def _utility_image_operation() -> ensure_util_image._UtilityImageOperation:
+    pull_operation = PullOperation(mock.Mock())
+    return ensure_util_image._UtilityImageOperation(
+        SignatureVerificationOperation(pull_operation),
+        pull_operation,
+    )

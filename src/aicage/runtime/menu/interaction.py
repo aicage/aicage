@@ -1,10 +1,10 @@
-from collections.abc import Callable
 from typing import Protocol
 
 from aicage.cli_types import MenuMode
 from aicage.config.context import ConfigContext
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft
+from aicage.registry.ensure_util_image import UtilImageSetupAction
 from aicage.reporting import OperationReporter
 from aicage.runtime.menu._containers import ApplicationContainer
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
@@ -36,8 +36,8 @@ class RuntimeInteraction(Protocol):
         self, run_config: RunConfig, update_approved: bool
     ) -> None: ...
 
-    def execute_operation(
-        self, operation: Callable[[OperationReporter], None]
+    def execute_utility_image_setup(
+        self, image_ref: str, setup_action: UtilImageSetupAction
     ) -> None: ...
 
 

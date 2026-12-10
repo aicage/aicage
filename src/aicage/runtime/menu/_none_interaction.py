@@ -1,17 +1,15 @@
-from collections.abc import Callable
-
 from aicage.cli_types import ConfigUpdateArgs
 from aicage.config.context import ConfigContext
 from aicage.config.project_config import AgentConfig
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.registry.ensure_image import ensure_image
+from aicage.registry.ensure_util_image import UtilImageSetupAction
 from aicage.registry.image_selection.interaction import (
     BaseChoiceRequest,
     ExtensionChoiceOption,
 )
 from aicage.registry.image_selection.selection import select_agent_image
-from aicage.reporting import OperationReporter
 from aicage.runtime.docker_args.mount_preferences import (
     apply_no_menu_cli_mount_preferences,
 )
@@ -79,8 +77,13 @@ class _NoneInteraction:
             reporter=self.reporter,
         )
 
-    def execute_operation(self, operation: Callable[[OperationReporter], None]) -> None:
-        operation(self.reporter)
+    def execute_utility_image_setup(
+        self, image_ref: str, setup_action: UtilImageSetupAction
+    ) -> None:
+        self._execution_container.utility_image_operation().ensure(
+            image_ref,
+            setup_action=setup_action,
+        )
 
 
 class _NonInteractiveSelectionInteraction:

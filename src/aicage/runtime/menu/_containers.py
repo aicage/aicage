@@ -4,6 +4,7 @@ from dependency_injector import containers, providers
 
 from aicage.docker.pull import PullOperation
 from aicage.registry.operation_services import (
+    create_agent_version_checker,
     create_image_pull_operation,
     create_signature_verification_operation,
     create_utility_image_operation,
@@ -29,6 +30,10 @@ class ExecutionContainer(containers.DeclarativeContainer):
     )
     image_pull_operation = providers.Factory(
         create_image_pull_operation,
+        reporter=reporter,
+    )
+    agent_version_checker = providers.Factory(
+        create_agent_version_checker,
         reporter=reporter,
     )
 

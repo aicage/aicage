@@ -1,4 +1,3 @@
-from collections.abc import Callable
 from typing import cast
 
 from textual import work
@@ -10,7 +9,7 @@ from aicage._execution_cleanup import (
 )
 from aicage.config.run_config import RunConfig
 from aicage.registry.ensure_image import ensure_image
-from aicage.reporting import OperationReporter
+from aicage.registry.ensure_util_image import UtilImageSetupAction
 from aicage.runtime.menu._containers import ExecutionContainer
 
 from ._textual_app import TextualApp
@@ -24,14 +23,14 @@ class ExecutionApp(TextualApp[BaseException | None]):
         run_config: RunConfig | None,
         update_approved: bool,
         execution_container: ExecutionContainer,
-        operation: Callable[[OperationReporter], None] | None = None,
+        utility_image_setup: tuple[str, UtilImageSetupAction] | None = None,
     ) -> None:
         super().__init__("container setup")
         self._run_config = run_config
         self._update_approved = update_approved
         self._execution_container = execution_container
         self._reporter = cast(ExecutionReporter, execution_container.reporter())
-        self._operation = operation
+        self._utility_image_setup = utility_image_setup
 
     def compose(self) -> ComposeResult:
         yield ExecutionScreen()
@@ -51,8 +50,12 @@ class ExecutionApp(TextualApp[BaseException | None]):
         error: BaseException | None = None
         try:
             with current_execution_cleanup():
-                if self._operation is not None:
-                    self._operation(self._reporter)
+                if self._utility_image_setup is not None:
+                    image_ref, setup_action = self._utility_image_setup
+                    self._execution_container.utility_image_operation().ensure(
+                        image_ref,
+                        setup_action=setup_action,
+                    )
                 else:
                     if self._run_config is None:
                         raise RuntimeError("Image setup requires a run configuration.")
