@@ -6,7 +6,6 @@ from aicage.cli_types import ConfigScope, ParsedArgs
 from aicage.config._inheritance import (
     load_effective_project_config,
     merge_project_configs,
-    rebase_agent_config,
 )
 from aicage.config.agent.loader import load_agents
 from aicage.config.agent.models import AgentMetadata
@@ -18,7 +17,7 @@ from aicage.config.extensions.loader import ExtensionMetadata, load_extensions
 from aicage.config.image_refs import default_extended_image_ref
 from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.config.run_config import RunConfig
-from aicage.config.run_config_draft import RunConfigDraft, _create_run_config_draft
+from aicage.config.run_config_draft import _create_run_config_draft
 from aicage.registry.errors import RegistryError
 from aicage.runtime.docker_args.mount_preferences import (
     apply_no_menu_cli_mount_preferences,
@@ -83,7 +82,6 @@ def load_run_config(
                 extensions,
             ),
             result.scope,
-            draft,
         )
         return None
     context.project_cfg = load_effective_project_config(
@@ -143,21 +141,13 @@ def configure_inherited_config(
 def _configure_scope(
     scope_context: _ConfigScopeContext,
     scope: ConfigScope,
-    source_draft: RunConfigDraft | None = None,
     parsed: ParsedArgs | None = None,
 ) -> None:
-    current_source = source_draft
     current_parsed = parsed
     while True:
         config, inherited = _scope_config(
             scope_context.store, scope_context.directory_path, scope
         )
-        source = current_source
-        if source is not None:
-            config.agents[scope_context.agent] = rebase_agent_config(
-                source.effective_agent_cfg,
-                inherited.agents.get(scope_context.agent),
-            )
         draft = _create_run_config_draft(
             scope_context.directory_path,
             scope_context.agent,
@@ -165,11 +155,6 @@ def _configure_scope(
             current_parsed,
             inherited,
         )
-        if source is not None:
-            draft.pending_git_mounts = source.pending_git_mounts
-            draft.pending_credential_mounts = source.pending_credential_mounts
-            draft.pending_extension_mounts = source.pending_extension_mounts
-            draft.pending_docker_socket = source.pending_docker_socket
         draft.scope = scope
         draft.scope_config_exists = _scope_config_exists(
             scope_context.store, scope_context.directory_path, scope_context.agent
@@ -196,7 +181,6 @@ def _configure_scope(
                 draft.project_cfg,
             )
             return
-        current_source = draft
         current_parsed = None
         scope = result.scope
 

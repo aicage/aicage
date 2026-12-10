@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import replace
 from typing import TypeVar
 
@@ -18,6 +19,7 @@ from aicage.config.project_config import (
     MOUNT_GNUPG_KEY,
     MOUNT_SSH_KEY,
     AgentConfig,
+    ProjectConfig,
 )
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.registry.image_selection.interaction import ExtensionChoiceOption
@@ -79,6 +81,7 @@ class ConfigApp(
         self._config_context = context
         self._reporter = reporter
         self._mark_new_config_auto_mounts_pending()
+        self._initial_project_cfg: ProjectConfig = deepcopy(draft.project_cfg)
         self._state = self._initial_state()
 
     def compose(self) -> ComposeResult:
@@ -91,6 +94,7 @@ class ConfigApp(
 
     def on_mount(self) -> None:
         ensure_base_default(self._draft, self._config_context)
+        self._initial_project_cfg = deepcopy(self._draft.project_cfg)
         self._apply_shell_width()
         self._refresh_sections()
         overview = self._overview()
@@ -183,14 +187,13 @@ class ConfigApp(
     async def _change_scope(self, scope: ConfigScope) -> None:
         if scope == self._draft.scope:
             return
-        if self._draft.scope_config_exists.get(scope, False):
+        self._apply_current_host_access()
+        if self._draft.project_cfg != self._initial_project_cfg:
             accepted = await self._push_view(
-                ScopeChangeConfirmScreen(_scope_label(scope))
+                ScopeChangeConfirmScreen(self._draft.scope, scope)
             )
             if not accepted:
-                self._overview().refresh_scope(self._draft.scope)
                 return
-        self._apply_current_host_access()
         self._finish(ConfigScopeChange(scope))
 
     async def _edit_extensions(self) -> None:
@@ -532,11 +535,3 @@ class ConfigApp(
         if self._draft.pending_docker_socket:
             return None
         return self._draft.effective_agent_cfg.mounts.docker
-
-
-def _scope_label(scope: ConfigScope) -> str:
-    if scope == ConfigScope.GLOBAL:
-        return "global"
-    if scope == ConfigScope.TREE:
-        return "directory tree"
-    return "project"

@@ -310,37 +310,49 @@ class ConfigAppTests(TestCase):
         change_scope_mock.assert_called_once_with(ConfigScope.GLOBAL)
 
     @staticmethod
-    def test_change_scope_finishes_with_requested_scope() -> None:
+    def test_change_scope_finishes_with_requested_scope_when_config_exists() -> None:
         app = _build_app()
-        overview = mock.Mock()
-        app._draft.scope_config_exists = {ConfigScope.GLOBAL: False}
+        app._draft.scope_config_exists = {ConfigScope.GLOBAL: True}
 
         with (
-            mock.patch.object(app, "_overview", return_value=overview),
             mock.patch.object(app, "_apply_current_host_access") as apply_mock,
             mock.patch.object(app, "_finish") as finish_mock,
         ):
-            _call_work_async(app, "_change_scope", "global")
+            _call_work_async(app, "_change_scope", ConfigScope.GLOBAL)
 
         apply_mock.assert_called_once_with()
         finish_mock.assert_called_once_with(ConfigScopeChange(ConfigScope.GLOBAL))
 
-    @staticmethod
-    def test_change_scope_restores_current_scope_when_replacement_cancels() -> None:
+    def test_change_scope_confirms_discarding_unsaved_changes(self) -> None:
         app = _build_app()
-        overview = mock.Mock()
-        app._draft.scope_config_exists = {ConfigScope.GLOBAL: True}
+        app._draft.agent_cfg.docker_args = "--changed"
 
         with (
-            mock.patch.object(app, "_overview", return_value=overview),
-            mock.patch.object(app, "_push_view", new=mock.AsyncMock(return_value=None)),
-            mock.patch.object(app, "_apply_current_host_access") as apply_mock,
+            mock.patch.object(app, "_apply_current_host_access"),
+            mock.patch.object(
+                app, "_push_view", new=mock.AsyncMock(return_value=True)
+            ) as push_view_mock,
             mock.patch.object(app, "_finish") as finish_mock,
         ):
-            _call_work_async(app, "_change_scope", "global")
+            _call_work_async(app, "_change_scope", ConfigScope.GLOBAL)
 
-        overview.refresh_scope.assert_called_once_with("project")
-        apply_mock.assert_not_called()
+        screen = push_view_mock.call_args.args[0]
+        self.assertEqual(ConfigScope.PROJECT, screen._source_scope)
+        self.assertEqual(ConfigScope.GLOBAL, screen._target_scope)
+        finish_mock.assert_called_once_with(ConfigScopeChange(ConfigScope.GLOBAL))
+
+    def test_change_scope_keeps_unsaved_changes_when_discarding_cancels(self) -> None:
+        app = _build_app()
+        app._draft.agent_cfg.docker_args = "--changed"
+
+        with (
+            mock.patch.object(app, "_apply_current_host_access"),
+            mock.patch.object(app, "_push_view", new=mock.AsyncMock(return_value=None)),
+            mock.patch.object(app, "_finish") as finish_mock,
+        ):
+            _call_work_async(app, "_change_scope", ConfigScope.GLOBAL)
+
+        self.assertEqual("--changed", app._draft.agent_cfg.docker_args)
         finish_mock.assert_not_called()
 
     def test_apply_current_host_access_preserves_pending_docker_socket(self) -> None:

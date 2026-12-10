@@ -1,36 +1,38 @@
 from unittest import TestCase, mock
 
+from aicage.cli_types import ConfigScope
 from aicage.runtime.menu.textual.views.scope_change_confirm_screen import (
     ScopeChangeConfirmScreen,
 )
 
 
 class ScopeChangeConfirmScreenTests(TestCase):
-    def test_init_uses_scope_label(self) -> None:
-        screen = ScopeChangeConfirmScreen("global")
+    def test_init_uses_source_and_target_scopes(self) -> None:
+        screen = ScopeChangeConfirmScreen(ConfigScope.PROJECT, ConfigScope.GLOBAL)
 
-        self.assertEqual("global", screen._scope_label)
+        self.assertEqual(ConfigScope.PROJECT, screen._source_scope)
+        self.assertEqual(ConfigScope.GLOBAL, screen._target_scope)
 
     def test_compose_builds_screen(self) -> None:
-        screen = ScopeChangeConfirmScreen("global")
+        screen = ScopeChangeConfirmScreen(ConfigScope.PROJECT, ConfigScope.GLOBAL)
 
         self.assertEqual(1, len(list(screen.compose())))
 
     @staticmethod
-    def test_on_mount_focuses_replace_button() -> None:
-        screen = ScopeChangeConfirmScreen("global")
-        replace_button = mock.Mock()
+    def test_on_mount_focuses_ok_button() -> None:
+        screen = ScopeChangeConfirmScreen(ConfigScope.PROJECT, ConfigScope.GLOBAL)
+        ok_button = mock.Mock()
 
-        with mock.patch.object(screen, "query_one", return_value=replace_button):
+        with mock.patch.object(screen, "query_one", return_value=ok_button):
             screen.on_mount()
 
-        replace_button.focus.assert_called_once_with()
+        ok_button.focus.assert_called_once_with()
 
     @staticmethod
-    def test_on_button_pressed_dismisses_replacement() -> None:
-        screen = ScopeChangeConfirmScreen("global")
+    def test_on_button_pressed_confirms_scope_change() -> None:
+        screen = ScopeChangeConfirmScreen(ConfigScope.PROJECT, ConfigScope.GLOBAL)
         event = mock.Mock()
-        event.button.id = "replace"
+        event.button.id = "ok"
 
         with mock.patch.object(screen, "dismiss") as dismiss_mock:
             screen.on_button_pressed(event)
@@ -39,8 +41,8 @@ class ScopeChangeConfirmScreenTests(TestCase):
         dismiss_mock.assert_called_once_with(True)
 
     @staticmethod
-    def test_on_button_pressed_dismisses_cancellation() -> None:
-        screen = ScopeChangeConfirmScreen("global")
+    def test_on_button_pressed_cancels_scope_change() -> None:
+        screen = ScopeChangeConfirmScreen(ConfigScope.PROJECT, ConfigScope.GLOBAL)
         event = mock.Mock()
         event.button.id = "cancel"
 
