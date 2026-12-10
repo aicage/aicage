@@ -2,7 +2,7 @@ from pathlib import Path
 
 from aicage.config.base.models import BaseMetadata
 from aicage.constants import LOCAL_IMAGE_BASE_REPOSITORY
-from aicage.docker.build.custom_base import run
+from aicage.docker.build.custom_base import CustomBaseBuildOperation
 from aicage.docker.query import (
     cleanup_old_digest,
     get_local_repo_digest_for_repo,
@@ -21,9 +21,9 @@ def image_ref(base: str) -> str:
     return f"{LOCAL_IMAGE_BASE_REPOSITORY}:{base}"
 
 
-class _BaseBuildOperation:
+class BaseBuildOperation:
     def __init__(self, reporter: OperationReporter) -> None:
-        self._reporter = reporter
+        self._custom_base_build_operation = CustomBaseBuildOperation(reporter)
 
     def ensure(
         self,
@@ -42,12 +42,11 @@ class _BaseBuildOperation:
                 old_digest = get_local_repo_digest_for_repo(
                     target_image_ref, LOCAL_IMAGE_BASE_REPOSITORY
                 )
-            run(
+            self._custom_base_build_operation.run(
                 build_root=base_dir,
                 from_image=base_metadata.from_image,
                 image_ref=target_image_ref,
                 log_path=build_log_path(base),
-                reporter=self._reporter,
             )
             cleanup_old_digest(
                 LOCAL_IMAGE_BASE_REPOSITORY, old_digest, target_image_ref
@@ -72,15 +71,6 @@ class _BaseBuildOperation:
                 )
             ),
         )
-
-
-def ensure(
-    base: str,
-    base_metadata: BaseMetadata,
-    base_dir: Path,
-    reporter: OperationReporter,
-) -> None:
-    _BaseBuildOperation(reporter).ensure(base, base_metadata, base_dir)
 
 
 def build_needed(

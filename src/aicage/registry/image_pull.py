@@ -9,15 +9,12 @@ from aicage.reporting import OperationReporter
 
 
 class ImagePullOperation:
-    def __init__(
-        self,
-        reporter: OperationReporter,
-        signature_verification: SignatureVerificationOperation,
-        pull_operation: PullOperation,
-    ) -> None:
+    def __init__(self, reporter: OperationReporter) -> None:
         self._reporter = reporter
-        self._signature_verification = signature_verification
-        self._pull_operation = pull_operation
+        self._pull_operation = PullOperation(reporter)
+        self._signature_verification = SignatureVerificationOperation(
+            self._pull_operation
+        )
 
     def pull(self, image_ref: str, update_approved: bool) -> None:
         logger = get_logger()
@@ -36,14 +33,3 @@ class ImagePullOperation:
         self._signature_verification.resolve_verified_digest(image_ref)
         self._pull_operation.pull(image_ref, log_path)
         cleanup_old_digest(repository, local_digest, image_ref)
-
-
-def pull_image(
-    image_ref: str, update_approved: bool, reporter: OperationReporter
-) -> None:
-    pull_operation = PullOperation(reporter)
-    ImagePullOperation(
-        reporter,
-        SignatureVerificationOperation(pull_operation),
-        pull_operation,
-    ).pull(image_ref, update_approved)

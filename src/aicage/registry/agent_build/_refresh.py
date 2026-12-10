@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from aicage._logging import get_logger
+from aicage.docker.pull import PullOperation
 from aicage.docker.query import get_local_repo_digest_for_repo
 from aicage.registry._errors import RegistryError
 from aicage.registry.digest.remote_digest import get_remote_digest
@@ -27,13 +28,17 @@ def refresh_base_image(
     base_repository: str,
     update_approved: bool,
     reporter: OperationReporter,
+    pull_operation: PullOperation,
 ) -> str:
     logger = get_logger()
     plan = refresh_base_image_plan(base_image_ref, base_repository)
     match plan.action:
         case _BaseRefreshAction.PULL_NOW:
             return resolve_base_digest(
-                base_image_ref, base_repository, reporter=reporter
+                base_image_ref,
+                base_repository,
+                reporter=reporter,
+                pull_operation=pull_operation,
             )
         case _BaseRefreshAction.USE_LOCAL:
             return plan.image_ref
@@ -42,7 +47,10 @@ def refresh_base_image(
                 logger.info("Base image pull not required for %s", base_image_ref)
                 return plan.image_ref
             return resolve_base_digest(
-                base_image_ref, base_repository, reporter=reporter
+                base_image_ref,
+                base_repository,
+                reporter=reporter,
+                pull_operation=pull_operation,
             )
 
 

@@ -20,12 +20,11 @@ class CustomBaseBuildTests(TestCase):
                 "aicage.docker.build.custom_base._common.run_build_command",
                 return_value=0,
             ) as run_mock:
-                custom_base.run(
+                custom_base.CustomBaseBuildOperation(reporter).run(
                     build_root,
                     "ubuntu:latest",
                     "aicage:base-sample",
                     log_path,
-                    reporter,
                 )
 
         run_mock.assert_called_once()

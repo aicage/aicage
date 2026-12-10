@@ -10,7 +10,7 @@ from aicage.reporting import OperationReporter
 from . import _common
 
 
-class _AgentBuildOperation:
+class AgentImageBuildOperation:
     def __init__(self, reporter: OperationReporter) -> None:
         self._reporter = reporter
 
@@ -66,13 +66,3 @@ class _AgentBuildOperation:
             "build", f"Local image build finished for {image_ref}"
         )
         logger.info("Local image build succeeded for %s", image_ref)
-
-
-def run(
-    run_config: RunConfig,
-    base_image_ref: str,
-    image_ref: str,
-    log_path: Path,
-    reporter: OperationReporter,
-) -> None:
-    _AgentBuildOperation(reporter).run(run_config, base_image_ref, image_ref, log_path)

@@ -1,8 +1,6 @@
 from unittest import TestCase, mock
 
-from aicage.docker.pull import PullOperation
 from aicage.registry import ensure_util_image
-from aicage.registry._signature import SignatureVerificationOperation
 
 
 class EnsureUtilImageTests(TestCase):
@@ -106,9 +104,5 @@ class EnsureUtilImageTests(TestCase):
         plan_mock.assert_not_called()
 
 
-def _utility_image_operation() -> ensure_util_image._UtilityImageOperation:
-    pull_operation = PullOperation(mock.Mock())
-    return ensure_util_image._UtilityImageOperation(
-        SignatureVerificationOperation(pull_operation),
-        pull_operation,
-    )
+def _utility_image_operation() -> ensure_util_image.UtilityImageOperation:
+    return ensure_util_image.UtilityImageOperation(mock.Mock())

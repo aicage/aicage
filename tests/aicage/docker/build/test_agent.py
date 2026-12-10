@@ -27,12 +27,11 @@ class AgentBuildTests(TestCase):
                     return_value=0,
                 ) as run_mock,
             ):
-                agent.run(
+                agent.AgentImageBuildOperation(reporter).run(
                     run_config,
                     "ghcr.io/aicage/aicage-image-base:ubuntu",
                     "aicage:claude-ubuntu",
                     log_path,
-                    reporter,
                 )
 
         run_mock.assert_called_once()

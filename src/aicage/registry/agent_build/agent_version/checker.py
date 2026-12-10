@@ -4,7 +4,7 @@ from aicage._logging import get_logger
 from aicage.config.agent.models import AgentMetadata
 from aicage.constants import VERSION_CHECK_IMAGE
 from aicage.registry._errors import RegistryError
-from aicage.registry.ensure_util_image import _UtilityImageOperation
+from aicage.registry.ensure_util_image import UtilityImageOperation
 
 from ._command import run_host
 from ._images import VersionCheckImageOperation
@@ -14,10 +14,12 @@ from ._store import VersionCheckStore
 class AgentVersionChecker:
     def __init__(
         self,
-        version_check_image_operation: VersionCheckImageOperation,
+        utility_image_operation: UtilityImageOperation,
     ) -> None:
-        self._version_check_image_operation = version_check_image_operation
-        self._store = VersionCheckStore()
+        self._version_check_image_operation = VersionCheckImageOperation(
+            utility_image_operation
+        )
+        self._version_check_store = VersionCheckStore()
 
     def get_version(
         self,
@@ -36,7 +38,7 @@ class AgentVersionChecker:
         host_result = run_host(script_path)
         if host_result.success:
             logger.info("Version check succeeded on host for %s", agent_name)
-            self._store.save(agent_name, host_result.output)
+            self._version_check_store.save(agent_name, host_result.output)
             return host_result.output
 
         logger.warning(
@@ -54,7 +56,7 @@ class AgentVersionChecker:
             logger.info(
                 "Version check succeeded in version check image for %s", agent_name
             )
-            self._store.save(agent_name, image_result.output)
+            self._version_check_store.save(agent_name, image_result.output)
             return image_result.output
 
         logger.warning(
@@ -64,7 +66,7 @@ class AgentVersionChecker:
         )
         errors.append(image_result.error)
 
-        cached_version = self._store.load(agent_name)
+        cached_version = self._version_check_store.load(agent_name)
         if agent_metadata.build_local and cached_version:
             logger.warning(
                 "Version check failed for %s; using cached version %s.",
@@ -74,9 +76,3 @@ class AgentVersionChecker:
             return cached_version
         logger.error("Version check failed for %s: %s", agent_name, "; ".join(errors))
         raise RegistryError("; ".join(errors))
-
-
-def create_agent_version_checker(
-    utility_image_operation: _UtilityImageOperation,
-) -> AgentVersionChecker:
-    return AgentVersionChecker(VersionCheckImageOperation(utility_image_operation))

@@ -27,6 +27,7 @@ class RefreshBaseDigestTests(TestCase):
                 base_repository="ghcr.io/aicage/aicage-image-base",
                 update_approved=False,
                 reporter=reporter,
+                pull_operation=mock.Mock(),
             )
 
         self.assertEqual("ghcr.io/aicage/aicage-image-base@sha256:remote", digest)
@@ -34,6 +35,7 @@ class RefreshBaseDigestTests(TestCase):
             "ghcr.io/aicage/aicage-image-base:ubuntu",
             "ghcr.io/aicage/aicage-image-base",
             reporter=reporter,
+            pull_operation=mock.ANY,
         )
 
     def test_refresh_base_image_plan_requests_confirmation_when_digests_differ(
@@ -102,6 +104,7 @@ class RefreshBaseDigestTests(TestCase):
                 base_repository="ghcr.io/aicage/aicage-image-base",
                 update_approved=False,
                 reporter=reporter,
+                pull_operation=mock.Mock(),
             )
         self.assertEqual("ghcr.io/aicage/aicage-image-base@sha256:local", digest)
         resolve_mock.assert_not_called()
@@ -127,12 +130,14 @@ class RefreshBaseDigestTests(TestCase):
                 base_repository="ghcr.io/aicage/aicage-image-base",
                 update_approved=True,
                 reporter=reporter,
+                pull_operation=mock.Mock(),
             )
         self.assertEqual("ghcr.io/aicage/aicage-image-base@sha256:remote", digest)
         resolve_mock.assert_called_once_with(
             "ghcr.io/aicage/aicage-image-base:ubuntu",
             "ghcr.io/aicage/aicage-image-base",
             reporter=reporter,
+            pull_operation=mock.ANY,
         )
 
     def test_refresh_base_image_uses_verified_digest_when_local_matches_remote(
@@ -157,6 +162,7 @@ class RefreshBaseDigestTests(TestCase):
                 base_repository="ghcr.io/aicage/aicage-image-base",
                 update_approved=False,
                 reporter=reporter,
+                pull_operation=mock.Mock(),
             )
         self.assertEqual("ghcr.io/aicage/aicage-image-base@sha256:local", digest)
         resolve_mock.assert_not_called()
@@ -181,6 +187,7 @@ class RefreshBaseDigestTests(TestCase):
                 base_repository="ghcr.io/aicage/aicage-image-base",
                 update_approved=False,
                 reporter=reporter,
+                pull_operation=mock.Mock(),
             )
         self.assertEqual("ghcr.io/aicage/aicage-image-base@sha256:local", digest)
         resolve_mock.assert_not_called()
@@ -203,6 +210,7 @@ class RefreshBaseDigestTests(TestCase):
                     base_repository="ghcr.io/aicage/aicage-image-base",
                     update_approved=False,
                     reporter=reporter,
+                    pull_operation=mock.Mock(),
                 )
         self.assertIn("Failed to resolve remote digest", str(context.exception))
 

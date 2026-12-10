@@ -8,6 +8,7 @@ from aicage.docker.query import cleanup_old_digest, get_local_repo_digest_for_re
 from aicage.registry._logs import pull_log_path
 from aicage.registry._signature import SignatureVerificationOperation
 from aicage.registry.digest.remote_digest import get_remote_digest
+from aicage.reporting import OperationReporter
 
 
 class UtilImageSetupAction(Enum):
@@ -25,14 +26,12 @@ def util_image_setup_action(image_ref: str) -> UtilImageSetupAction:
     return UtilImageSetupAction.SETUP
 
 
-class _UtilityImageOperation:
-    def __init__(
-        self,
-        signature_verification: SignatureVerificationOperation,
-        pull_operation: PullOperation,
-    ) -> None:
-        self._signature_verification = signature_verification
-        self._pull_operation = pull_operation
+class UtilityImageOperation:
+    def __init__(self, reporter: OperationReporter) -> None:
+        self._pull_operation = PullOperation(reporter)
+        self._signature_verification = SignatureVerificationOperation(
+            self._pull_operation
+        )
 
     def ensure(
         self,
