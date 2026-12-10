@@ -1,7 +1,42 @@
 $ErrorActionPreference = "Stop"
 
-$repoRoot = (git rev-parse --show-toplevel).Trim()
-Set-Location $repoRoot
+function Get-RepositoryFile {
+    Get-ChildItem -Path . -Recurse -Force -File |
+        Where-Object {
+            $_.FullName -notmatch '[\\/]\.git[\\/]' -and
+            $_.FullName -notmatch '[\\/]\.venv[^\\/]*[\\/]'
+        }
+}
+
+function Get-ShebangScript {
+    param([string]$Shells)
+
+    $pattern = "^#!.*[\\/\s](?:$Shells)(?:\s|`$)"
+    Get-RepositoryFiles |
+        Where-Object {
+            $firstLine = Get-Content -LiteralPath $_.FullName -TotalCount 1
+            $firstLine -match $pattern
+        }
+}
+
+$repositoryFiles = @(Get-RepositoryFiles)
+$shellScripts = @(
+    $repositoryFiles |
+        Where-Object { $_.Extension -in ".sh", ".bash" }
+)
+$shellcheckScripts = @(
+    $shellScripts + (Get-ShebangScripts "sh|bash|dash|ksh|zsh") |
+        Sort-Object -Property FullName -Unique
+)
+$batsScripts = @(
+    $repositoryFiles |
+        Where-Object { $_.Extension -eq ".bats" } |
+        Sort-Object -Property FullName
+)
+$bashScripts = @(
+    $shellScripts + (Get-ShebangScripts "sh|bash") |
+        Sort-Object -Property FullName -Unique
+)
 
 function Invoke-Tool {
     param(
@@ -15,11 +50,11 @@ function Invoke-Tool {
     }
 }
 
-# YAML
+# yamllint (YAML)
 Write-Output "Validate YAML with yamllint"
 Invoke-Tool "yamllint" { yamllint --config-file .github/linters/.yamllint . }
 
-# Markdown
+# pymarkdown (Markdown)
 Write-Output "Validate Markdown with pymarkdown"
 Invoke-Tool "pymarkdown" {
     pymarkdown --config .github/linters/.pymarkdown.json `
@@ -28,6 +63,28 @@ Invoke-Tool "pymarkdown" {
         --exclude "**/.venv*/**" `
         --exclude "**/.git/**" `
         .
+}
+
+# bash -n (shell scripts)
+if ($bashScripts.Count -gt 0) {
+    Write-Output "Validate shell scripts with bash -n"
+    foreach ($script in $bashScripts) {
+        Invoke-Tool "bash -n $($script.FullName)" { bash -n $script.FullName }
+    }
+}
+
+# shellcheck (shell scripts)
+if ($shellcheckScripts.Count -gt 0) {
+    Write-Output "Validate shell scripts with shellcheck"
+    $shellcheckArguments = @("-x") + $shellcheckScripts.FullName
+    Invoke-Tool "shellcheck" { & shellcheck @shellcheckArguments }
+}
+
+# shellcheck (Bats tests)
+if ($batsScripts.Count -gt 0) {
+    Write-Output "Validate Bats tests with shellcheck"
+    $batsShellcheckArguments = @("-x", "-e", "SC2154,SC2218") + $batsScripts.FullName
+    Invoke-Tool "shellcheck Bats tests" { & shellcheck @batsShellcheckArguments }
 }
 
 # ruff (Python)
@@ -42,6 +99,7 @@ Invoke-Tool "pyright" { pyright . }
 Write-Output "Validate Python with mypy"
 Invoke-Tool "mypy" { mypy --config-file .github/linters/.mypy.ini . }
 
+# no __all__ (Python)
 Write-Output "Validate no __all__ in Python"
 # Ignore generated version metadata from setuptools-scm.
 $allExports = rg -n --glob "*.py" --glob "!src/*/_version.py" "__all__" src
@@ -52,24 +110,6 @@ if ($LASTEXITCODE -eq 0) {
 }
 if ($LASTEXITCODE -ne 1) {
     throw "rg failed with exit code $LASTEXITCODE."
-}
-
-# Shellcheck
-$excludedPathPattern = '[\\/]\.(git|venv[^\\/]*)[\\/]'
-$shellScripts = Get-ChildItem -Path . -Recurse -Force -File -Filter *.sh |
-    Where-Object { $_.FullName -notmatch $excludedPathPattern } |
-    Sort-Object FullName
-
-if ($shellScripts.Count -gt 0) {
-    Write-Output "Validate shell scripts with bash -n"
-    foreach ($shellScript in $shellScripts) {
-        Invoke-Tool "bash syntax check: $($shellScript.FullName)" {
-            bash -n $shellScript.FullName
-        }
-    }
-
-    Write-Output "Validate shell scripts with shellcheck"
-    Invoke-Tool "shellcheck" { shellcheck -x $shellScripts.FullName }
 }
 
 # flake8 (Python)
@@ -98,7 +138,9 @@ finally {
     $env:PYTHONPATH = $previousPythonPath
 }
 
+# powershell (PowerShell)
 Write-Output "Validate PowerShell scripts with PowerShell"
+$repoRoot = (git rev-parse --show-toplevel).Trim()
 docker run --rm `
     --mount "type=bind,src=$repoRoot,dst=/workspace,readonly" `
     mcr.microsoft.com/powershell:latest `
