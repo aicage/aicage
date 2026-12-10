@@ -3,7 +3,7 @@ from aicage.config.context import ConfigContext
 from aicage.config.project_config import AgentConfig
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft
-from aicage.registry.ensure_image import ensure_image
+from aicage.registry.ensure_image import ImageSetupPlan
 from aicage.registry.ensure_util_image import UtilImageSetupAction
 from aicage.registry.image_selection.interaction import (
     BaseChoiceRequest,
@@ -20,7 +20,6 @@ from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 class _NoneInteraction:
     def __init__(self, execution_container: ExecutionContainer) -> None:
         self._execution_container = execution_container
-        self.reporter = execution_container.reporter()
 
     @staticmethod
     def configure_run(
@@ -66,15 +65,16 @@ class _NoneInteraction:
         del image_ref
         return True
 
+    def image_setup_plan(self, run_config: RunConfig) -> ImageSetupPlan:
+        return self._execution_container.image_setup_operation().setup_plan(run_config)
+
     def execute_image_setup(
         self,
         run_config: RunConfig,
         update_approved: bool,
     ) -> None:
-        ensure_image(
-            run_config,
-            update_approved=update_approved,
-            reporter=self.reporter,
+        self._execution_container.image_setup_operation().ensure(
+            run_config, update_approved
         )
 
     def execute_utility_image_setup(

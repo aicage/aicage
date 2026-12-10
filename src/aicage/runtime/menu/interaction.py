@@ -4,8 +4,8 @@ from aicage.cli_types import MenuMode
 from aicage.config.context import ConfigContext
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft
+from aicage.registry.ensure_image import ImageSetupPlan
 from aicage.registry.ensure_util_image import UtilImageSetupAction
-from aicage.reporting import OperationReporter
 from aicage.runtime.menu._containers import ApplicationContainer
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu._none_interaction import _NoneInteraction
@@ -14,9 +14,6 @@ from aicage.runtime.menu.textual.interaction import TextualInteraction
 
 
 class RuntimeInteraction(Protocol):
-    @property
-    def reporter(self) -> OperationReporter: ...
-
     def configure_run(
         self,
         draft: RunConfigDraft,
@@ -31,6 +28,8 @@ class RuntimeInteraction(Protocol):
     ) -> bool: ...
 
     def confirm_image_update(self, image_ref: str) -> bool: ...
+
+    def image_setup_plan(self, run_config: RunConfig) -> ImageSetupPlan: ...
 
     def execute_image_setup(
         self, run_config: RunConfig, update_approved: bool

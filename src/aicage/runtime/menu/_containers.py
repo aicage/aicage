@@ -3,6 +3,7 @@ from typing import cast
 from dependency_injector import containers, providers
 
 from aicage.docker.pull import PullOperation
+from aicage.registry.ensure_image import ImageSetupOperation
 from aicage.registry.operation_services import (
     create_agent_version_checker,
     create_image_pull_operation,
@@ -36,6 +37,7 @@ class ExecutionContainer(containers.DeclarativeContainer):
         create_agent_version_checker,
         reporter=reporter,
     )
+    image_setup_operation = providers.Factory(ImageSetupOperation, reporter=reporter)
 
 
 class ApplicationContainer(containers.DeclarativeContainer):

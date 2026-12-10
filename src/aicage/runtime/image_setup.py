@@ -1,14 +1,10 @@
 from aicage.config.run_config import RunConfig
-from aicage.registry.ensure_image import (
-    ImageSetupAction,
-    ImageSetupPlan,
-    image_setup_plan,
-)
+from aicage.registry.ensure_image import ImageSetupAction, ImageSetupPlan
 from aicage.runtime.menu.interaction import RuntimeInteraction
 
 
 def prepare_image(run_config: RunConfig, interaction: RuntimeInteraction) -> None:
-    setup_plan = image_setup_plan(run_config, interaction.reporter)
+    setup_plan = interaction.image_setup_plan(run_config)
     if setup_plan.action is ImageSetupAction.SKIP:
         return
     update_approved = _resolve_update_approval(setup_plan, interaction)

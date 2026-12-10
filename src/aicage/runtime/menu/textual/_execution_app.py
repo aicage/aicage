@@ -8,7 +8,6 @@ from aicage._execution_cleanup import (
     current_execution_cleanup,
 )
 from aicage.config.run_config import RunConfig
-from aicage.registry.ensure_image import ensure_image
 from aicage.registry.ensure_util_image import UtilImageSetupAction
 from aicage.runtime.menu._containers import ExecutionContainer
 
@@ -17,20 +16,14 @@ from .services.execution_reporting import ExecutionReporter
 from .views.execution_screen import ExecutionScreen
 
 
-class ExecutionApp(TextualApp[BaseException | None]):
+class _ExecutionApp(TextualApp[BaseException | None]):
     def __init__(
         self,
-        run_config: RunConfig | None,
-        update_approved: bool,
         execution_container: ExecutionContainer,
-        utility_image_setup: tuple[str, UtilImageSetupAction] | None = None,
     ) -> None:
         super().__init__("container setup")
-        self._run_config = run_config
-        self._update_approved = update_approved
         self._execution_container = execution_container
         self._reporter = cast(ExecutionReporter, execution_container.reporter())
-        self._utility_image_setup = utility_image_setup
 
     def compose(self) -> ComposeResult:
         yield ExecutionScreen()
@@ -50,20 +43,45 @@ class ExecutionApp(TextualApp[BaseException | None]):
         error: BaseException | None = None
         try:
             with current_execution_cleanup():
-                if self._utility_image_setup is not None:
-                    image_ref, setup_action = self._utility_image_setup
-                    self._execution_container.utility_image_operation().ensure(
-                        image_ref,
-                        setup_action=setup_action,
-                    )
-                else:
-                    if self._run_config is None:
-                        raise RuntimeError("Image setup requires a run configuration.")
-                    ensure_image(
-                        self._run_config,
-                        update_approved=self._update_approved,
-                        reporter=self._reporter,
-                    )
+                self._run_operation()
         except BaseException as exc:
             error = exc
         self.call_from_thread(self.exit, error)
+
+    def _run_operation(self) -> None:
+        raise NotImplementedError
+
+
+class ImageSetupApp(_ExecutionApp):
+    def __init__(
+        self,
+        run_config: RunConfig,
+        update_approved: bool,
+        execution_container: ExecutionContainer,
+    ) -> None:
+        super().__init__(execution_container)
+        self._run_config = run_config
+        self._update_approved = update_approved
+
+    def _run_operation(self) -> None:
+        self._execution_container.image_setup_operation().ensure(
+            self._run_config, self._update_approved
+        )
+
+
+class UtilityImageSetupApp(_ExecutionApp):
+    def __init__(
+        self,
+        image_ref: str,
+        setup_action: UtilImageSetupAction,
+        execution_container: ExecutionContainer,
+    ) -> None:
+        super().__init__(execution_container)
+        self._image_ref = image_ref
+        self._setup_action = setup_action
+
+    def _run_operation(self) -> None:
+        self._execution_container.utility_image_operation().ensure(
+            self._image_ref,
+            setup_action=self._setup_action,
+        )
