@@ -61,3 +61,7 @@ Linters
 ## Tests
 
 Tests: `pytest --cov=src --cov-report=term-missing`
+
+For any implementation change, run the full unit test suite (`pytest`) before
+reporting validation. Focused tests may be used during iteration but do not
+replace the full suite.
