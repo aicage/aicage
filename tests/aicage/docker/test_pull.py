@@ -15,7 +15,7 @@ class DockerPullTests(TestCase):
             log_path = Path(tmp_dir) / "pull.log"
             with (
                 mock.patch(
-                    "aicage.docker.execution.client.get_docker_pull_client",
+                    "aicage.docker.pull.create_pull_client",
                     return_value=client,
                 ),
                 mock.patch("aicage.docker.pull.register_cleanup") as register_mock,
@@ -52,7 +52,7 @@ class DockerPullTests(TestCase):
             log_path = Path(tmp_dir) / "pull.log"
             with (
                 mock.patch(
-                    "aicage.docker.execution.client.get_docker_pull_client",
+                    "aicage.docker.pull.create_pull_client",
                     return_value=client,
                 ),
                 mock.patch("sys.stdout", stdout),
@@ -96,7 +96,7 @@ class DockerPullTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             log_path = Path(tmp_dir) / "pull.log"
             with mock.patch(
-                "aicage.docker.execution.client.get_docker_pull_client",
+                "aicage.docker.pull.create_pull_client",
                 return_value=client,
             ):
                 run_pull("ghcr.io/aicage/aicage:latest", log_path, reporter=reporter)
@@ -129,7 +129,7 @@ class DockerPullTests(TestCase):
             log_path = Path(tmp_dir) / "pull.log"
             with (
                 mock.patch(
-                    "aicage.docker.execution.client.get_docker_pull_client",
+                    "aicage.docker.pull.create_pull_client",
                     return_value=client,
                 ),
                 mock.patch(
@@ -155,7 +155,7 @@ class DockerPullTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             log_path = Path(tmp_dir) / "pull.log"
             with mock.patch(
-                "aicage.docker.execution.client.get_docker_pull_client",
+                "aicage.docker.pull.create_pull_client",
                 return_value=client,
             ):
                 run_pull(
