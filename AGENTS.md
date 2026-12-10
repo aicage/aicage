@@ -40,8 +40,9 @@ Meaning:
   inside that hierarchy, prefix with `_`.
 - A `_`-prefixed module symbol is package-internal. It may be imported or accessed by sibling, parent, or child
   modules in the same package hierarchy, but not from an unrelated package.
-- Class scope: methods and attributes used outside their defining class must be public; if used only inside the class,
-  prefix with `_`.
+- Class scope: methods and attributes used outside their defining class must be public, even in the same module or
+  package; if used only inside the class, prefix with `_`. Tests do not count as outside use. Protocol methods,
+  overrides, and framework callbacks keep the names required by their contracts.
 - Package scope: modules/files imported from outside the package must be public; if used only inside the package, prefix
   the filename with `_`.
 - Tests are exempt from the "outside" checks above.

@@ -5,6 +5,72 @@ from unittest import TestCase
 
 
 class VisibilityRulesTests(TestCase):
+    def test_class_methods_used_only_within_class_are_private(self) -> None:
+        repo_root = _repo_root()
+        src_dir = repo_root / "src"
+        trees = {path: _parse_tree(path) for path in src_dir.rglob("*.py")}
+        violations = _class_method_visibility_violations(trees)
+        self.assertEqual(
+            [],
+            [f"{path.relative_to(repo_root)}:{name}" for path, name in violations],
+            "Public methods used only within their class must be private",
+        )
+
+    def test_class_method_visibility_detection(self) -> None:
+        source = ast.parse("""
+class Worker:
+    def internal(self):
+        pass
+    def shared(self):
+        pass
+    def run(self):
+        self.internal()
+        self.shared()
+        self.other.ensure()
+
+class Other:
+    def ensure(self):
+        pass
+
+def use(worker: Worker):
+    worker.shared()
+    worker.run()
+""")
+        self.assertEqual(
+            [(Path("source.py"), "Worker.internal")],
+            _class_method_visibility_violations({Path("source.py"): source}),
+        )
+
+    def test_class_method_visibility_respects_external_use_and_contracts(self) -> None:
+        source = ast.parse("""
+class Worker:
+    async def shared(self):
+        pass
+    async def run(self):
+        await self.shared()
+
+class FrameworkHandler(BaseHandler):
+    def callback(self):
+        self.callback()
+
+class Decorated:
+    @property
+    def value(self):
+        return self.value
+""")
+        caller = ast.parse("""
+from source import Worker as W
+async def use(worker: W):
+    await worker.shared()
+    await worker.run()
+""")
+        self.assertEqual(
+            [],
+            _class_method_visibility_violations(
+                {Path("source.py"): source, Path("caller.py"): caller}
+            ),
+        )
+
     def test_src_has_no_all(self) -> None:
         repo_root = _repo_root()
         src_dir = repo_root / "src"
@@ -240,6 +306,58 @@ class VisibilityRulesTests(TestCase):
             violations,
             f"Found unused package-internal symbols: {violations}",
         )
+
+
+def _class_method_visibility_violations(
+    trees: dict[Path, ast.AST],
+) -> list[tuple[Path, str]]:
+    violations: list[tuple[Path, str]] = []
+    for path, tree in trees.items():
+        for cls in (node for node in ast.walk(tree) if isinstance(node, ast.ClassDef)):
+            # A base class can require public overrides or framework callbacks.
+            if cls.bases:
+                continue
+            methods = {
+                node.name
+                for node in cls.body
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                and not node.name.startswith("_")
+                and not node.decorator_list
+            }
+            internal = {
+                node.attr
+                for node in ast.walk(cls)
+                if isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Name)
+                and node.value.id in {"self", "cls"}
+                and node.attr in methods
+            }
+            for method in sorted(internal):
+                if not _method_used_outside_class(trees, path, cls, method):
+                    violations.append((path, f"{cls.name}.{method}"))
+    return sorted(violations)
+
+
+def _method_used_outside_class(
+    trees: dict[Path, ast.AST], path: Path, cls: ast.ClassDef, method: str
+) -> bool:
+    class_nodes = set(ast.walk(cls))
+    for other_path, tree in trees.items():
+        if other_path == path:
+            nodes = [node for node in ast.walk(tree) if node not in class_nodes]
+        else:
+            nodes = list(ast.walk(tree))
+            if not any(
+                (isinstance(node, ast.Name) and node.id == cls.name)
+                or (isinstance(node, ast.alias) and node.name == cls.name)
+                for node in nodes
+            ):
+                continue
+        if any(
+            isinstance(node, ast.Attribute) and node.attr == method for node in nodes
+        ):
+            return True
+    return False
 
 
 def _repo_root() -> Path:
