@@ -17,10 +17,11 @@ class ResourceGpgTests(TestCase):
         client.api.exec_inspect.return_value = {"ExitCode": 0}
         container = mock.Mock()
         with (
-            mock.patch.object(_resource_gpg, "get_docker_client", return_value=client),
             mock.patch.object(_resource_gpg, "_find_container", return_value=container),
         ):
-            self.assertTrue(_resource_gpg._gpg_key_is_usable(resource, "FINGERPRINT"))
+            self.assertTrue(
+                _resource_gpg._gpg_key_is_usable(client, resource, "FINGERPRINT")
+            )
 
         client.api.exec_create.assert_called_once_with(
             container.id,
@@ -35,13 +36,12 @@ class ResourceGpgTests(TestCase):
         client.api.exec_start.return_value = b"gpg: key lookup failed\n"
         client.api.exec_inspect.return_value = {"ExitCode": 1}
         with (
-            mock.patch.object(_resource_gpg, "get_docker_client", return_value=client),
             mock.patch.object(
                 _resource_gpg, "_find_container", return_value=mock.Mock()
             ),
             self.assertRaisesRegex(DockerError, "gpg: key lookup failed"),
         ):
-            _resource_gpg._gpg_key_is_usable(resource, "FINGERPRINT")
+            _resource_gpg._gpg_key_is_usable(client, resource, "FINGERPRINT")
 
     def test_gpg_key_is_usable_rejects_an_unexpected_sidecar_result(self) -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
@@ -50,13 +50,12 @@ class ResourceGpgTests(TestCase):
         client.api.exec_start.return_value = b"unknown\n"
         client.api.exec_inspect.return_value = {"ExitCode": 0}
         with (
-            mock.patch.object(_resource_gpg, "get_docker_client", return_value=client),
             mock.patch.object(
                 _resource_gpg, "_find_container", return_value=mock.Mock()
             ),
             self.assertRaisesRegex(DockerError, "Unexpected GnuPG usability result"),
         ):
-            _resource_gpg._gpg_key_is_usable(resource, "FINGERPRINT")
+            _resource_gpg._gpg_key_is_usable(client, resource, "FINGERPRINT")
 
     def test_gpg_keygrips_returns_the_sidecar_state(self) -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
@@ -65,12 +64,13 @@ class ResourceGpgTests(TestCase):
         client.api.exec_start.return_value = b"FIRST\nSECOND\n"
         client.api.exec_inspect.return_value = {"ExitCode": 0}
         with (
-            mock.patch.object(_resource_gpg, "get_docker_client", return_value=client),
             mock.patch.object(
                 _resource_gpg, "_find_container", return_value=mock.Mock()
             ),
         ):
-            self.assertEqual({"FIRST", "SECOND"}, _resource_gpg._gpg_keygrips(resource))
+            self.assertEqual(
+                {"FIRST", "SECOND"}, _resource_gpg._gpg_keygrips(client, resource)
+            )
 
     def test_gpg_metadata_reads_active_and_source_sidecar_state(self) -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
@@ -82,16 +82,15 @@ class ResourceGpgTests(TestCase):
         client.api.exec_start.side_effect = [b"FIRST\nSECOND\n", b"ONE\nTWO\n"]
         client.api.exec_inspect.return_value = {"ExitCode": 0}
         with (
-            mock.patch.object(_resource_gpg, "get_docker_client", return_value=client),
             mock.patch.object(
                 _resource_gpg, "_find_container", return_value=mock.Mock()
             ),
         ):
             self.assertEqual(
-                ["FIRST", "SECOND"], _resource_gpg._gpg_fingerprints(resource)
+                ["FIRST", "SECOND"], _resource_gpg._gpg_fingerprints(client, resource)
             )
             self.assertEqual(
-                {"ONE", "TWO"}, _resource_gpg._gpg_source_keygrips(resource)
+                {"ONE", "TWO"}, _resource_gpg._gpg_source_keygrips(client, resource)
             )
 
     @staticmethod
@@ -103,10 +102,9 @@ class ResourceGpgTests(TestCase):
         client.api.exec_inspect.return_value = {"ExitCode": 0}
         container = mock.Mock()
         with (
-            mock.patch.object(_resource_gpg, "get_docker_client", return_value=client),
             mock.patch.object(_resource_gpg, "_find_container", return_value=container),
         ):
-            _resource_gpg._reset_gpg_agent(resource)
+            _resource_gpg._reset_gpg_agent(client, resource)
 
         client.api.exec_create.assert_called_once_with(
             container.id,
@@ -151,7 +149,6 @@ class ResourceGpgTests(TestCase):
     def test_sidecar_container_rejects_a_missing_sidecar(self) -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
         with (
-            mock.patch.object(_resource_gpg, "get_docker_client"),
             mock.patch.object(_resource_gpg, "_find_container", return_value=None),
             self.assertRaisesRegex(DockerError, "unavailable"),
         ):

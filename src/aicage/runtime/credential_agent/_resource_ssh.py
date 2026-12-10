@@ -2,11 +2,11 @@
 
 from pathlib import PurePosixPath
 
+from docker.client import DockerClient
 from docker.errors import DockerException
 
 from aicage.docker.errors import DockerError
 from aicage.docker.execution.cli import run_docker_command
-from aicage.docker.execution.client import get_docker_client
 
 from ._resource_exec import (
     close_exec_stream,
@@ -19,13 +19,13 @@ from ._resource_models import _CredentialResource
 
 
 def _load_ssh_key(
+    client: DockerClient,
     resource: _CredentialResource,
     key_path: PurePosixPath,
     passphrase: str,
     target_path: PurePosixPath | None = None,
 ) -> None:
     """Load one key through the sidecar's stdin-only image contract."""
-    client = get_docker_client()
     container = _find_container(client, resource)
     if container is None:
         raise DockerError(
@@ -92,30 +92,39 @@ def _load_ssh_key_interactively(
         )
 
 
-def _list_ssh_identities(resource: _CredentialResource) -> list[str]:
+def _list_ssh_identities(
+    client: DockerClient, resource: _CredentialResource
+) -> list[str]:
     return _ssh_command_output(
-        resource, ["credential-agent", "ssh", "list"]
+        client, resource, ["credential-agent", "ssh", "list"]
     ).splitlines()
 
 
-def _ssh_key_fingerprint(resource: _CredentialResource, key_path: PurePosixPath) -> str:
+def _ssh_key_fingerprint(
+    client: DockerClient, resource: _CredentialResource, key_path: PurePosixPath
+) -> str:
     return _ssh_command_output(
+        client,
         resource,
         ["credential-agent", "ssh", "fingerprint", key_path.as_posix()],
     )
 
 
-def _ssh_identity_fingerprint(resource: _CredentialResource, identity: str) -> str:
+def _ssh_identity_fingerprint(
+    client: DockerClient, resource: _CredentialResource, identity: str
+) -> str:
     return _ssh_command_output(
+        client,
         resource,
         ["credential-agent", "ssh", "identity-fingerprint", identity],
     )
 
 
 def _ssh_key_is_encrypted(
-    resource: _CredentialResource, key_path: PurePosixPath
+    client: DockerClient, resource: _CredentialResource, key_path: PurePosixPath
 ) -> bool:
     output = _ssh_command_output(
+        client,
         resource,
         ["credential-agent", "ssh", "encrypted", key_path.as_posix()],
     )
@@ -129,8 +138,9 @@ def _ssh_key_is_encrypted(
     )
 
 
-def _ssh_command_output(resource: _CredentialResource, command: list[str]) -> str:
-    client = get_docker_client()
+def _ssh_command_output(
+    client: DockerClient, resource: _CredentialResource, command: list[str]
+) -> str:
     container = _find_container(client, resource)
     if container is None:
         raise DockerError(
@@ -156,8 +166,9 @@ def _ssh_command_output(resource: _CredentialResource, command: list[str]) -> st
     return output.decode("utf-8").strip()
 
 
-def _remove_ssh_identity(resource: _CredentialResource, identity: str) -> None:
-    client = get_docker_client()
+def _remove_ssh_identity(
+    client: DockerClient, resource: _CredentialResource, identity: str
+) -> None:
     container = _find_container(client, resource)
     if container is None:
         raise DockerError(

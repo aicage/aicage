@@ -97,6 +97,27 @@ class TextualInteractionTests(TestCase):
 
         image_setup_operation.setup_plan.assert_called_once()
 
+    def test_prepare_credentials(self) -> None:
+        credential_agent_operation = mock.Mock()
+        container = ApplicationContainer()
+        container.execution_container.override(
+            providers.Factory(
+                lambda **_: mock.Mock(
+                    credential_agent_operation=lambda: credential_agent_operation
+                )
+            )
+        )
+        plan = mock.Mock()
+
+        interaction.TextualInteraction(container).prepare_credentials(
+            plan,
+            interactive=True,
+        )
+
+        credential_agent_operation.prepare.assert_called_once_with(
+            plan, interactive=True
+        )
+
     def test_create_execution_container_uses_a_distinct_reporter_for_each_execution(
         self,
     ) -> None:

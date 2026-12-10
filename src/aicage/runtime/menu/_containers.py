@@ -7,6 +7,7 @@ from aicage.registry.ensure_image import ImageSetupOperation
 from aicage.registry.ensure_util_image import UtilityImageOperation
 from aicage.registry.image_pull import ImagePullOperation
 from aicage.reporting import ConsoleOperationReporter, OperationReporter
+from aicage.runtime.credential_agent.forwarding import CredentialAgentOperation
 
 from .textual.services.execution_reporting import ExecutionReporter
 
@@ -33,6 +34,9 @@ class ExecutionContainer(containers.DeclarativeContainer):
         reporter=reporter,
         agent_build_operation=agent_build_operation,
         image_pull_operation=image_pull_operation,
+    )
+    credential_agent_operation = providers.Factory(
+        CredentialAgentOperation,
     )
 
 

@@ -6,6 +6,7 @@ from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.registry.ensure_image import ImageSetupPlan
 from aicage.registry.ensure_util_image import UtilImageSetupAction
+from aicage.runtime.credential_agent.forwarding import CredentialPlan, CredentialSetup
 from aicage.runtime.menu._containers import ApplicationContainer
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu._none_interaction import _NoneInteraction
@@ -38,6 +39,10 @@ class RuntimeInteraction(Protocol):
     def execute_utility_image_setup(
         self, image_ref: str, setup_action: UtilImageSetupAction
     ) -> None: ...
+
+    def prepare_credentials(
+        self, plan: CredentialPlan, *, interactive: bool
+    ) -> CredentialSetup: ...
 
 
 def create_runtime_interaction(menu: MenuMode) -> RuntimeInteraction:

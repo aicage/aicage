@@ -26,7 +26,6 @@ from aicage.errors import AicageError
 from aicage.paths import GLOBAL_LOG_PATH
 from aicage.runtime.credential_agent.forwarding import (
     plan_credentials,
-    prepare_credentials,
 )
 from aicage.runtime.credential_agent.image_setup import prepare_credential_image
 from aicage.runtime.image_setup import prepare_image
@@ -60,7 +59,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             logger.info("Resolved run config for agent %s", run_config.agent)
             credential_plan = plan_credentials(run_config.context, run_config.agent)
             prepare_credential_image(credential_plan, interaction)
-            credentials = prepare_credentials(
+            credentials = interaction.prepare_credentials(
                 credential_plan,
                 interactive=parsed.menu != "none",
             )

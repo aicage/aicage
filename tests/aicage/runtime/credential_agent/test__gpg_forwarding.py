@@ -315,7 +315,7 @@ class GpgForwardingTests(TestCase):
         self.assertEqual(2, run_mock.call_count)
         self.assertNotIn("--batch", run_mock.call_args_list[1].args[0])
 
-    def test_reload_gpg_keys_loads_unusable_keys_interactively(self) -> None:
+    def test_reconcile_loads_unusable_keys_interactively(self) -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
         with (
             mock.patch.object(
@@ -338,7 +338,9 @@ class GpgForwardingTests(TestCase):
                 _gpg_forwarding, "_load_gpg_key_interactively"
             ) as load_mock,
         ):
-            _gpg_forwarding._reload_gpg_keys([resource], interactive=True)
+            _gpg_forwarding._GpgSidecar(mock.Mock()).reconcile(
+                [resource], interactive=True
+            )
 
         self.assertEqual(
             [
@@ -349,7 +351,7 @@ class GpgForwardingTests(TestCase):
         )
 
     @staticmethod
-    def test_reload_gpg_keys_resets_stale_sidecar_state() -> None:
+    def test_reconcile_resets_stale_sidecar_state() -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
         with (
             mock.patch.object(
@@ -365,10 +367,12 @@ class GpgForwardingTests(TestCase):
             mock.patch.object(_gpg_forwarding, "_gpg_keygrips", return_value={"STALE"}),
             mock.patch.object(_gpg_forwarding, "_reset_gpg_agent") as reset_mock,
         ):
-            _gpg_forwarding._reload_gpg_keys([resource], interactive=False)
-        reset_mock.assert_called_once_with(resource)
+            _gpg_forwarding._GpgSidecar(mock.Mock()).reconcile(
+                [resource], interactive=False
+            )
+        reset_mock.assert_called_once_with(mock.ANY, resource)
 
-    def test_reload_gpg_keys_warns_for_an_interactively_loaded_unusable_key(
+    def test_reconcile_warns_for_an_interactively_loaded_unusable_key(
         self,
     ) -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
@@ -390,10 +394,12 @@ class GpgForwardingTests(TestCase):
             mock.patch.object(_gpg_forwarding, "_load_gpg_key_interactively"),
             self.assertLogs("aicage", "WARNING") as logs,
         ):
-            _gpg_forwarding._reload_gpg_keys([resource], interactive=True)
+            _gpg_forwarding._GpgSidecar(mock.Mock()).reconcile(
+                [resource], interactive=True
+            )
         self.assertIn("continuing without it", logs.output[0])
 
-    def test_reload_gpg_keys_skips_cancelled_interactive_load(self) -> None:
+    def test_reconcile_skips_cancelled_interactive_load(self) -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
         with (
             mock.patch.object(
@@ -417,11 +423,13 @@ class GpgForwardingTests(TestCase):
             ),
             self.assertLogs("aicage", "WARNING") as logs,
         ):
-            _gpg_forwarding._reload_gpg_keys([resource], interactive=True)
+            _gpg_forwarding._GpgSidecar(mock.Mock()).reconcile(
+                [resource], interactive=True
+            )
         self.assertIn("continuing without it", logs.output[0])
 
     @staticmethod
-    def test_reload_gpg_keys_skips_usable_keys() -> None:
+    def test_reconcile_skips_usable_keys() -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
         with (
             mock.patch.object(
@@ -438,9 +446,11 @@ class GpgForwardingTests(TestCase):
             mock.patch.object(_gpg_forwarding, "_gpg_key_is_usable", return_value=True),
             mock.patch.object(_gpg_forwarding, "_load_gpg_key_interactively"),
         ):
-            _gpg_forwarding._reload_gpg_keys([resource], interactive=False)
+            _gpg_forwarding._GpgSidecar(mock.Mock()).reconcile(
+                [resource], interactive=False
+            )
 
-    def test_reload_gpg_keys_warns_for_unusable_keys_noninteractively(self) -> None:
+    def test_reconcile_warns_for_unusable_keys_noninteractively(self) -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
         with (
             mock.patch.object(
@@ -459,5 +469,7 @@ class GpgForwardingTests(TestCase):
             ),
             self.assertLogs("aicage", "WARNING") as logs,
         ):
-            _gpg_forwarding._reload_gpg_keys([resource], interactive=False)
+            _gpg_forwarding._GpgSidecar(mock.Mock()).reconcile(
+                [resource], interactive=False
+            )
         self.assertIn("continuing without it", logs.output[0])

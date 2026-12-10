@@ -271,6 +271,26 @@ class ExecuteUtilityImageSetupTests(TestCase):
         )
 
 
+class CredentialAgentOperationTests(TestCase):
+    @staticmethod
+    def test_prepare_credentials() -> None:
+        credential_agent_operation = mock.Mock()
+        execution_container = _build_execution_container(mock.Mock())
+        execution_container.credential_agent_operation.override(
+            providers.Object(credential_agent_operation)
+        )
+        plan = mock.Mock()
+
+        _none_interaction._NoneInteraction(execution_container).prepare_credentials(
+            plan,
+            interactive=False,
+        )
+
+        credential_agent_operation.prepare.assert_called_once_with(
+            plan, interactive=False
+        )
+
+
 class RuntimeUpdateTests(TestCase):
     def test_confirm_aicage_update(self) -> None:
         resolved = _none_interaction._NoneInteraction(

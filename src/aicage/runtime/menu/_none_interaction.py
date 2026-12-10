@@ -10,6 +10,7 @@ from aicage.registry.image_selection.interaction import (
     ExtensionChoiceOption,
 )
 from aicage.registry.image_selection.selection import select_agent_image
+from aicage.runtime.credential_agent.forwarding import CredentialPlan, CredentialSetup
 from aicage.runtime.docker_args.mount_preferences import (
     apply_no_menu_cli_mount_preferences,
 )
@@ -83,6 +84,14 @@ class _NoneInteraction:
         self._execution_container.utility_image_operation().ensure(
             image_ref,
             setup_action=setup_action,
+        )
+
+    def prepare_credentials(
+        self, plan: CredentialPlan, *, interactive: bool
+    ) -> CredentialSetup:
+        return self._execution_container.credential_agent_operation().prepare(
+            plan,
+            interactive=interactive,
         )
 
 

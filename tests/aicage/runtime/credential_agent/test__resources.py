@@ -41,7 +41,7 @@ class CredentialAgentResourcesTests(TestCase):
         client.containers.run.return_value = container
 
         with self._client(client):
-            resources = _resources._ensure_resources([self._ssh], self._image)
+            resources = _resources._ensure_resources(client, [self._ssh], self._image)
 
         self.assertEqual([self._resource], resources)
         client.volumes.create.assert_called_once_with(
@@ -79,7 +79,7 @@ class CredentialAgentResourcesTests(TestCase):
             mock.patch.object(_resources, "HOST_SSH_DIR", credentials),
             mock.patch.object(Path, "is_dir", return_value=True),
         ):
-            _resources._ensure_resources([self._ssh], self._image)
+            _resources._ensure_resources(client, [self._ssh], self._image)
 
         container.start.assert_called_once()
         container.remove.assert_not_called()
@@ -108,7 +108,7 @@ class CredentialAgentResourcesTests(TestCase):
             ),
         ):
             _resources._ensure_resources(
-                [self._ssh], _ImageSpec("image:tag", "image-id", "0:0")
+                client, [self._ssh], _ImageSpec("image:tag", "image-id", "0:0")
             )
 
         container.remove.assert_not_called()
@@ -125,7 +125,7 @@ class CredentialAgentResourcesTests(TestCase):
         client.containers.run.return_value = self._container(status="running")
 
         with self._client(client):
-            _resources._ensure_resources([self._ssh], self._image)
+            _resources._ensure_resources(client, [self._ssh], self._image)
 
         container.remove.assert_called_once_with(force=True)
         client.volumes.create.assert_not_called()
@@ -138,7 +138,7 @@ class CredentialAgentResourcesTests(TestCase):
         )
 
         with self._client(client), self.assertRaisesRegex(DockerError, "not owned"):
-            _resources._ensure_resources([self._ssh], self._image)
+            _resources._ensure_resources(client, [self._ssh], self._image)
 
     def test__ensure_resources_rejects_unowned_sidecar(self) -> None:
         client = mock.Mock()
@@ -147,7 +147,7 @@ class CredentialAgentResourcesTests(TestCase):
         client.containers.get.return_value = self._container(labels={})
 
         with self._client(client), self.assertRaisesRegex(DockerError, "not owned"):
-            _resources._ensure_resources([self._ssh], self._image)
+            _resources._ensure_resources(client, [self._ssh], self._image)
 
     def test__ensure_resources_mounts_credentials_only_in_sidecar(self) -> None:
         client = mock.Mock()
@@ -163,6 +163,7 @@ class CredentialAgentResourcesTests(TestCase):
             mock.patch.object(Path, "is_dir", return_value=True),
         ):
             _resources._ensure_resources(
+                client,
                 [self._ssh],
                 self._image,
             )
@@ -191,7 +192,7 @@ class CredentialAgentResourcesTests(TestCase):
             self._client(client),
             self.assertRaisesRegex(DockerError, "did not become ready"),
         ):
-            _resources._ensure_resources([self._ssh], self._image)
+            _resources._ensure_resources(client, [self._ssh], self._image)
 
     def test__ensure_resources_retries_transient_readiness_failure(self) -> None:
         client = mock.Mock()
@@ -207,7 +208,7 @@ class CredentialAgentResourcesTests(TestCase):
                 "aicage.runtime.credential_agent._resource_lifecycle.time.sleep"
             ) as sleep,
         ):
-            _resources._ensure_resources([self._ssh], self._image)
+            _resources._ensure_resources(client, [self._ssh], self._image)
 
         self.assertEqual(2, client.api.exec_create.call_count)
         sleep.assert_called_once_with(0.1)
@@ -234,6 +235,7 @@ class CredentialAgentResourcesTests(TestCase):
             mock.patch.object(_resources, "_resource_lock", resource_lock),
         ):
             _resources._ensure_resources(
+                client,
                 [self._ssh],
                 self._image,
                 reconcile=reconcile,
@@ -260,21 +262,14 @@ class CredentialAgentResourcesTests(TestCase):
         self.assertEqual(1, len(resources))
 
     def test__ensure_resources_skips_empty_protocols(self) -> None:
-        with mock.patch.object(_resources, "get_docker_client") as client:
-            self.assertEqual([], _resources._ensure_resources([], self._image))
-
-        client.assert_not_called()
+        self.assertEqual([], _resources._ensure_resources(mock.Mock(), [], self._image))
 
     @contextmanager
     def _client(self, client: mock.Mock) -> Iterator[None]:
         client.api.exec_create.return_value = {"Id": "credential-ready"}
         client.api.exec_inspect.return_value = {"ExitCode": 0}
-        with (
-            mock.patch(
-                "aicage.runtime.credential_agent._resources.get_docker_client",
-                return_value=client,
-            ),
-            mock.patch.object(_resources, "_resource_lock", return_value=nullcontext()),
+        with mock.patch.object(
+            _resources, "_resource_lock", return_value=nullcontext()
         ):
             yield
 
