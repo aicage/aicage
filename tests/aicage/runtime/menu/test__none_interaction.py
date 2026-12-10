@@ -226,21 +226,31 @@ class ConfigureRunTests(TestCase):
 
 class ExecuteImageSetupTests(TestCase):
     @staticmethod
+    def test_image_setup_plan() -> None:
+        operation = mock.Mock()
+        execution_container = _build_execution_container(mock.Mock())
+        execution_container.image_setup_operation.override(providers.Object(operation))
+
+        _none_interaction._NoneInteraction(execution_container).image_setup_plan(
+            mock.Mock()
+        )
+
+        operation.setup_plan.assert_called_once()
+
+    @staticmethod
     def test_execute_image_setup() -> None:
         reporter = mock.Mock()
-        resolved = _none_interaction._NoneInteraction(
-            _build_execution_container(reporter)
+        image_setup_operation = mock.Mock()
+        execution_container = _build_execution_container(reporter)
+        execution_container.image_setup_operation.override(
+            providers.Object(image_setup_operation)
         )
+        resolved = _none_interaction._NoneInteraction(execution_container)
         run_config = mock.Mock()
 
-        with mock.patch("aicage.runtime.menu._none_interaction.ensure_image") as ensure:
-            resolved.execute_image_setup(run_config, update_approved=True)
+        resolved.execute_image_setup(run_config, update_approved=True)
 
-        ensure.assert_called_once_with(
-            run_config,
-            update_approved=True,
-            reporter=reporter,
-        )
+        image_setup_operation.ensure.assert_called_once_with(run_config, True)
 
 
 class ExecuteUtilityImageSetupTests(TestCase):

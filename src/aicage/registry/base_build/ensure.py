@@ -21,52 +21,66 @@ def image_ref(base: str) -> str:
     return f"{LOCAL_IMAGE_BASE_REPOSITORY}:{base}"
 
 
+class _BaseBuildOperation:
+    def __init__(self, reporter: OperationReporter) -> None:
+        self._reporter = reporter
+
+    def ensure(
+        self,
+        base: str,
+        base_metadata: BaseMetadata,
+        base_dir: Path,
+    ) -> None:
+        target_image_ref = image_ref(base)
+        local_exists = local_image_exists(target_image_ref)
+        store = BuildStore()
+        source_digest = get_remote_digest(base_metadata.from_image)
+
+        def _run_build() -> None:
+            old_digest = None
+            if local_exists:
+                old_digest = get_local_repo_digest_for_repo(
+                    target_image_ref, LOCAL_IMAGE_BASE_REPOSITORY
+                )
+            run(
+                build_root=base_dir,
+                from_image=base_metadata.from_image,
+                image_ref=target_image_ref,
+                log_path=build_log_path(base),
+                reporter=self._reporter,
+            )
+            cleanup_old_digest(
+                LOCAL_IMAGE_BASE_REPOSITORY, old_digest, target_image_ref
+            )
+
+        maybe_build(
+            load_record=lambda: store.load(base),
+            should_rebuild=lambda record: _should_rebuild(
+                local_exists=local_exists,
+                record=record,
+                base_metadata=base_metadata,
+                source_digest=source_digest,
+            ),
+            run_build=_run_build,
+            save_record=lambda: store.save(
+                BuildRecord(
+                    base=base,
+                    from_image=base_metadata.from_image,
+                    from_image_digest=source_digest or "",
+                    image_ref=target_image_ref,
+                    built_at=now_iso(),
+                )
+            ),
+        )
+
+
 def ensure(
     base: str,
     base_metadata: BaseMetadata,
     base_dir: Path,
     reporter: OperationReporter,
 ) -> None:
-    target_image_ref = image_ref(base)
-    local_exists = local_image_exists(target_image_ref)
-    store = BuildStore()
-    source_digest = get_remote_digest(base_metadata.from_image)
-
-    def _run_build() -> None:
-        old_digest = None
-        if local_exists:
-            old_digest = get_local_repo_digest_for_repo(
-                target_image_ref, LOCAL_IMAGE_BASE_REPOSITORY
-            )
-        log_path = build_log_path(base)
-        run(
-            build_root=base_dir,
-            from_image=base_metadata.from_image,
-            image_ref=target_image_ref,
-            log_path=log_path,
-            reporter=reporter,
-        )
-        cleanup_old_digest(LOCAL_IMAGE_BASE_REPOSITORY, old_digest, target_image_ref)
-
-    maybe_build(
-        load_record=lambda: store.load(base),
-        should_rebuild=lambda record: _should_rebuild(
-            local_exists=local_exists,
-            record=record,
-            base_metadata=base_metadata,
-            source_digest=source_digest,
-        ),
-        run_build=_run_build,
-        save_record=lambda: store.save(
-            BuildRecord(
-                base=base,
-                from_image=base_metadata.from_image,
-                from_image_digest=source_digest or "",
-                image_ref=target_image_ref,
-                built_at=now_iso(),
-            )
-        ),
-    )
+    _BaseBuildOperation(reporter).ensure(base, base_metadata, base_dir)
 
 
 def build_needed(
