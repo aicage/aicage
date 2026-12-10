@@ -4,16 +4,19 @@ from unittest import TestCase, mock
 from aicage.cli_types import ParsedArgs
 from aicage.config.project_config import AgentConfig
 from aicage.registry.image_selection.models import ImageSelection
+from aicage.runtime.menu._containers import ApplicationContainer
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu.textual import interaction
 from aicage.runtime.menu.textual.services.execution_reporting import ExecutionReporter
 
-from .._test_support import _build_context, _build_draft
+from .._test_support import _build_application_container, _build_context, _build_draft
 
 
 class ConfigureRunTests(TestCase):
     def test_configure_run(self) -> None:
-        resolved = interaction.TextualInteraction(ExecutionReporter())
+        resolved = interaction.TextualInteraction(
+            _build_application_container(ExecutionReporter())
+        )
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
             ParsedArgs(False, "", "codex", [], False, [], menu="ui"),
@@ -41,7 +44,9 @@ class ExecuteImageSetupTests(TestCase):
     @staticmethod
     def test_execute_image_setup() -> None:
         reporter = ExecutionReporter()
-        resolved = interaction.TextualInteraction(reporter)
+        resolved = interaction.TextualInteraction(
+            _build_application_container(reporter)
+        )
         run_config = mock.Mock()
 
         with mock.patch(
@@ -57,7 +62,9 @@ class ExecuteOperationTests(TestCase):
     @staticmethod
     def test_execute_operation() -> None:
         reporter = ExecutionReporter()
-        resolved = interaction.TextualInteraction(reporter)
+        resolved = interaction.TextualInteraction(
+            _build_application_container(reporter)
+        )
         operation = mock.Mock()
 
         with mock.patch(
@@ -70,10 +77,22 @@ class ExecuteOperationTests(TestCase):
 
 
 class TextualInteractionTests(TestCase):
+    def test_create_execution_container_uses_a_distinct_reporter_for_each_execution(
+        self,
+    ) -> None:
+        resolved = interaction.TextualInteraction(ApplicationContainer())
+
+        first_container = resolved._create_execution_container()
+        second_container = resolved._create_execution_container()
+
+        self.assertIsNot(first_container.reporter(), second_container.reporter())
+
     def test_reporter(self) -> None:
         reporter = ExecutionReporter()
 
-        resolved = interaction.TextualInteraction(reporter)
+        resolved = interaction.TextualInteraction(
+            _build_application_container(reporter)
+        )
 
         self.assertIs(reporter, resolved.reporter)
 
@@ -83,7 +102,7 @@ class TextualInteractionTests(TestCase):
             return_value=True,
         ) as confirm_mock:
             confirmed = interaction.TextualInteraction(
-                ExecutionReporter()
+                _build_application_container(ExecutionReporter())
             ).confirm_image_update("repo:tag")
 
         self.assertTrue(confirmed)
@@ -95,7 +114,7 @@ class TextualInteractionTests(TestCase):
             return_value=False,
         ) as confirm_mock:
             confirmed = interaction.TextualInteraction(
-                ExecutionReporter()
+                _build_application_container(ExecutionReporter())
             ).confirm_aicage_update("1.0.0", "1.1.0")
 
         self.assertFalse(confirmed)
@@ -207,9 +226,9 @@ class EditDraftWithTextualAppTests(TestCase):
             ),
             self.assertRaises(KeyboardInterrupt),
         ):
-            interaction.TextualInteraction(ExecutionReporter()).confirm_image_update(
-                "repo:tag"
-            )
+            interaction.TextualInteraction(
+                _build_application_container(ExecutionReporter())
+            ).confirm_image_update("repo:tag")
 
     def test_execute_image_setup_raises_app_error(self) -> None:
         run_config = mock.Mock()
@@ -221,7 +240,9 @@ class EditDraftWithTextualAppTests(TestCase):
             ),
             self.assertRaises(RuntimeError),
         ):
-            interaction.TextualInteraction(ExecutionReporter()).execute_image_setup(
+            interaction.TextualInteraction(
+                _build_application_container(ExecutionReporter())
+            ).execute_image_setup(
                 run_config,
                 update_approved=True,
             )

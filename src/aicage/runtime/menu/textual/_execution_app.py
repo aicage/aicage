@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from typing import cast
 
 from textual import work
 from textual.app import ComposeResult
@@ -10,6 +11,7 @@ from aicage._execution_cleanup import (
 from aicage.config.run_config import RunConfig
 from aicage.registry.ensure_image import ensure_image
 from aicage.reporting import OperationReporter
+from aicage.runtime.menu._containers import ExecutionContainer
 
 from ._textual_app import TextualApp
 from .services.execution_reporting import ExecutionReporter
@@ -21,13 +23,14 @@ class ExecutionApp(TextualApp[BaseException | None]):
         self,
         run_config: RunConfig | None,
         update_approved: bool,
-        reporter: ExecutionReporter,
+        execution_container: ExecutionContainer,
         operation: Callable[[OperationReporter], None] | None = None,
     ) -> None:
         super().__init__("container setup")
         self._run_config = run_config
         self._update_approved = update_approved
-        self._reporter = reporter
+        self._execution_container = execution_container
+        self._reporter = cast(ExecutionReporter, execution_container.reporter())
         self._operation = operation
 
     def compose(self) -> ComposeResult:

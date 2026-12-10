@@ -58,7 +58,7 @@ class DockerInvocationTests(TestCase):
                     "aicage.registry._pull_decision.get_remote_digest"
                 ) as remote_mock,
                 mock.patch(
-                    "aicage.registry._image_pull.resolve_verified_digest",
+                    "aicage.registry._image_pull.SignatureVerificationOperation.resolve_verified_digest",
                     return_value="repo@sha256:verified",
                 ) as verify_mock,
                 mock.patch(
@@ -79,7 +79,7 @@ class DockerInvocationTests(TestCase):
                     reporter=reporter,
                 )
             remote_mock.assert_not_called()
-            verify_mock.assert_called_once_with(image_ref, reporter=reporter)
+            verify_mock.assert_called_once_with(image_ref)
             cleanup_mock.assert_called_once_with(
                 f"{IMAGE_REGISTRY}/{IMAGE_REPOSITORY}",
                 "sha256:old",
@@ -138,7 +138,7 @@ class DockerInvocationTests(TestCase):
                     "aicage.registry._pull_decision.get_remote_digest"
                 ) as remote_mock,
                 mock.patch(
-                    "aicage.registry._image_pull.resolve_verified_digest",
+                    "aicage.registry._image_pull.SignatureVerificationOperation.resolve_verified_digest",
                     return_value="repo@sha256:verified",
                 ) as verify_mock,
                 mock.patch(
@@ -160,7 +160,7 @@ class DockerInvocationTests(TestCase):
                         reporter=reporter,
                     )
             remote_mock.assert_not_called()
-            verify_mock.assert_called_once_with(image_ref, reporter=reporter)
+            verify_mock.assert_called_once_with(image_ref)
             cleanup_mock.assert_not_called()
 
     def test_pull_image_skips_when_up_to_date(self) -> None:
@@ -181,7 +181,7 @@ class DockerInvocationTests(TestCase):
                     return_value="same",
                 ),
                 mock.patch(
-                    "aicage.registry._image_pull.resolve_verified_digest"
+                    "aicage.registry._image_pull.SignatureVerificationOperation.resolve_verified_digest"
                 ) as verify_mock,
                 mock.patch(
                     "aicage.docker.execution.client.get_docker_pull_client"
@@ -223,7 +223,7 @@ class DockerInvocationTests(TestCase):
                     return_value=None,
                 ),
                 mock.patch(
-                    "aicage.registry._image_pull.resolve_verified_digest"
+                    "aicage.registry._image_pull.SignatureVerificationOperation.resolve_verified_digest"
                 ) as verify_mock,
                 mock.patch(
                     "aicage.docker.execution.client.get_docker_pull_client"

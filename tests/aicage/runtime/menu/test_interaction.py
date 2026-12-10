@@ -6,6 +6,14 @@ from aicage.runtime.menu.textual.services.execution_reporting import ExecutionRe
 
 
 class CreateRuntimeInteractionTests(TestCase):
+    def test_create_runtime_interaction_uses_a_distinct_reporter_for_each_noninteractive_execution(
+        self,
+    ) -> None:
+        first = interaction.create_runtime_interaction("none")
+        second = interaction.create_runtime_interaction("none")
+
+        self.assertIsNot(first.reporter, second.reporter)
+
     def test_create_runtime_interaction_returns_textual_interaction_for_ui_mode(
         self,
     ) -> None:

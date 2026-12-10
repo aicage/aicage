@@ -8,7 +8,7 @@ from aicage.docker.pull import run_pull
 
 
 class DockerPullTests(TestCase):
-    def test_run_pull_writes_logs(self) -> None:
+    def test_pull_writes_logs(self) -> None:
         client = mock.Mock()
         client.api.pull.return_value = [{"status": "downloaded"}, b"done\n"]
         with tempfile.TemporaryDirectory() as tmp_dir:

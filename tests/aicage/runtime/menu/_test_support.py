@@ -1,6 +1,8 @@
 from pathlib import Path
 from unittest import mock
 
+from dependency_injector import providers
+
 from aicage.cli_types import ParsedArgs
 from aicage.config.agent.models import AgentMetadata
 from aicage.config.base.models import BaseMetadata
@@ -8,6 +10,17 @@ from aicage.config.context import ConfigContext
 from aicage.config.extensions.loader import ExtensionMetadata
 from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.config.run_config_draft import _create_run_config_draft
+from aicage.runtime.menu._containers import ApplicationContainer, ExecutionContainer
+
+
+def _build_execution_container(reporter: object) -> ExecutionContainer:
+    return ExecutionContainer(reporter=reporter)
+
+
+def _build_application_container(reporter: object) -> ApplicationContainer:
+    application_container = ApplicationContainer()
+    application_container.textual_reporter.override(providers.Object(reporter))
+    return application_container
 
 
 def _build_draft(
