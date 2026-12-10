@@ -4,13 +4,13 @@ from aicage._logging import get_logger
 from aicage.docker.run import run_builder_version_check
 from aicage.registry._errors import RegistryError
 from aicage.registry._logs import pull_log_path
-from aicage.registry.ensure_util_image import _UtilityImageOperation
+from aicage.registry.ensure_util_image import UtilityImageOperation
 
 from ._command import _CommandResult, _from_process
 
 
 class VersionCheckImageOperation:
-    def __init__(self, utility_image_operation: _UtilityImageOperation) -> None:
+    def __init__(self, utility_image_operation: UtilityImageOperation) -> None:
         self._utility_image_operation = utility_image_operation
 
     def _ensure(self, image_ref: str) -> None:

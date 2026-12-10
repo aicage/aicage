@@ -8,7 +8,7 @@ from aicage.reporting import OperationReporter
 from . import _common
 
 
-class _CustomBaseBuildOperation:
+class CustomBaseBuildOperation:
     def __init__(self, reporter: OperationReporter) -> None:
         self._reporter = reporter
 
@@ -57,13 +57,3 @@ class _CustomBaseBuildOperation:
             "build", f"Custom base image build finished for {image_ref}"
         )
         logger.info("Custom base image build succeeded for %s", image_ref)
-
-
-def run(
-    build_root: Path,
-    from_image: str,
-    image_ref: str,
-    log_path: Path,
-    reporter: OperationReporter,
-) -> None:
-    _CustomBaseBuildOperation(reporter).run(build_root, from_image, image_ref, log_path)

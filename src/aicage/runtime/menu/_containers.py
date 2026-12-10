@@ -2,14 +2,10 @@ from typing import cast
 
 from dependency_injector import containers, providers
 
-from aicage.docker.pull import PullOperation
+from aicage.registry.agent_build.ensure import AgentBuildOperation
 from aicage.registry.ensure_image import ImageSetupOperation
-from aicage.registry.operation_services import (
-    create_agent_version_checker,
-    create_image_pull_operation,
-    create_signature_verification_operation,
-    create_utility_image_operation,
-)
+from aicage.registry.ensure_util_image import UtilityImageOperation
+from aicage.registry.image_pull import ImagePullOperation
 from aicage.reporting import ConsoleOperationReporter, OperationReporter
 
 from .textual.services.execution_reporting import ExecutionReporter
@@ -20,24 +16,24 @@ class ExecutionContainer(containers.DeclarativeContainer):
         providers.Dependency[OperationReporter],
         providers.Dependency(),
     )
-    pull_operation = providers.Factory(PullOperation, reporter=reporter)
-    signature_verification_operation = providers.Factory(
-        create_signature_verification_operation,
-        reporter=reporter,
-    )
     utility_image_operation = providers.Factory(
-        create_utility_image_operation,
+        UtilityImageOperation,
         reporter=reporter,
     )
     image_pull_operation = providers.Factory(
-        create_image_pull_operation,
+        ImagePullOperation,
         reporter=reporter,
     )
-    agent_version_checker = providers.Factory(
-        create_agent_version_checker,
+    agent_build_operation = providers.Factory(
+        AgentBuildOperation,
         reporter=reporter,
     )
-    image_setup_operation = providers.Factory(ImageSetupOperation, reporter=reporter)
+    image_setup_operation = providers.Factory(
+        ImageSetupOperation,
+        reporter=reporter,
+        agent_build_operation=agent_build_operation,
+        image_pull_operation=image_pull_operation,
+    )
 
 
 class ApplicationContainer(containers.DeclarativeContainer):

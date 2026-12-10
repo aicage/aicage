@@ -18,7 +18,9 @@ class LocalBuildDigestTests(TestCase):
                 "aicage.registry.agent_build._digest.resolve_verified_digest",
                 side_effect=RegistryError("offline"),
             ),
-            mock.patch("aicage.registry.agent_build._digest.run_pull") as run_mock,
+            mock.patch(
+                "aicage.registry.agent_build._digest.PullOperation.pull"
+            ) as run_mock,
             mock.patch(
                 "aicage.registry.agent_build._digest.cleanup_old_digest"
             ) as cleanup_mock,
@@ -27,6 +29,7 @@ class LocalBuildDigestTests(TestCase):
                 base_image_ref="ghcr.io/aicage/aicage-image-base:ubuntu",
                 base_repository="ghcr.io/aicage/aicage-image-base",
                 reporter=reporter,
+                pull_operation=mock.Mock(),
             )
         self.assertEqual("ghcr.io/aicage/aicage-image-base@sha256:local", digest)
         run_mock.assert_not_called()
@@ -43,13 +46,18 @@ class LocalBuildDigestTests(TestCase):
                 "aicage.registry.agent_build._digest.resolve_verified_digest",
                 side_effect=RegistryError("offline"),
             ),
-            mock.patch("aicage.registry.agent_build._digest.run_pull") as run_mock,
+            mock.patch(
+                "aicage.registry.agent_build._digest.PullOperation.pull"
+            ) as run_mock,
         ):
             with self.assertRaises(RegistryError) as exc:
                 _digest.resolve_base_digest(
                     base_image_ref="ghcr.io/aicage/aicage-image-base:ubuntu",
                     base_repository="ghcr.io/aicage/aicage-image-base",
                     reporter=reporter,
+                    pull_operation=mock.Mock(
+                        pull=mock.Mock(side_effect=RegistryError("docker pull failed"))
+                    ),
                 )
         self.assertIn("offline", str(exc.exception))
         run_mock.assert_not_called()
@@ -65,7 +73,9 @@ class LocalBuildDigestTests(TestCase):
                 "aicage.registry.agent_build._digest.resolve_verified_digest",
                 return_value="ghcr.io/aicage/aicage-image-base@sha256:local",
             ),
-            mock.patch("aicage.registry.agent_build._digest.run_pull") as run_mock,
+            mock.patch(
+                "aicage.registry.agent_build._digest.PullOperation.pull"
+            ) as run_mock,
             mock.patch(
                 "aicage.registry.agent_build._digest.cleanup_old_digest"
             ) as cleanup_mock,
@@ -74,6 +84,7 @@ class LocalBuildDigestTests(TestCase):
                 base_image_ref="ghcr.io/aicage/aicage-image-base:ubuntu",
                 base_repository="ghcr.io/aicage/aicage-image-base",
                 reporter=reporter,
+                pull_operation=mock.Mock(),
             )
         self.assertEqual("ghcr.io/aicage/aicage-image-base@sha256:local", digest)
         run_mock.assert_not_called()
@@ -92,7 +103,7 @@ class LocalBuildDigestTests(TestCase):
                     return_value="ghcr.io/aicage/aicage-image-base@sha256:remote",
                 ),
                 mock.patch(
-                    "aicage.registry.agent_build._digest.run_pull",
+                    "aicage.registry.agent_build._digest.PullOperation.pull",
                     side_effect=RegistryError("docker pull failed"),
                 ),
                 mock.patch(
@@ -107,6 +118,9 @@ class LocalBuildDigestTests(TestCase):
                     base_image_ref="ghcr.io/aicage/aicage-image-base:ubuntu",
                     base_repository="ghcr.io/aicage/aicage-image-base",
                     reporter=reporter,
+                    pull_operation=mock.Mock(
+                        pull=mock.Mock(side_effect=RegistryError("docker pull failed"))
+                    ),
                 )
             self.assertEqual("ghcr.io/aicage/aicage-image-base@sha256:local", digest)
             cleanup_mock.assert_not_called()
@@ -124,7 +138,7 @@ class LocalBuildDigestTests(TestCase):
                     return_value="ghcr.io/aicage/aicage-image-base@sha256:remote",
                 ),
                 mock.patch(
-                    "aicage.registry.agent_build._digest.run_pull",
+                    "aicage.registry.agent_build._digest.PullOperation.pull",
                     side_effect=RegistryError("docker pull failed"),
                 ),
                 mock.patch(
@@ -140,6 +154,11 @@ class LocalBuildDigestTests(TestCase):
                         base_image_ref="ghcr.io/aicage/aicage-image-base:ubuntu",
                         base_repository="ghcr.io/aicage/aicage-image-base",
                         reporter=reporter,
+                        pull_operation=mock.Mock(
+                            pull=mock.Mock(
+                                side_effect=RegistryError("docker pull failed")
+                            )
+                        ),
                     )
             self.assertIn("docker pull failed", str(exc.exception))
             cleanup_mock.assert_not_called()
@@ -157,7 +176,7 @@ class LocalBuildDigestTests(TestCase):
                     return_value="ghcr.io/aicage/aicage-image-base@sha256:remote",
                 ),
                 mock.patch(
-                    "aicage.registry.agent_build._digest.run_pull",
+                    "aicage.registry.agent_build._digest.PullOperation.pull",
                     return_value=None,
                 ),
                 mock.patch(
@@ -172,6 +191,7 @@ class LocalBuildDigestTests(TestCase):
                     base_image_ref="ghcr.io/aicage/aicage-image-base:ubuntu",
                     base_repository="ghcr.io/aicage/aicage-image-base",
                     reporter=reporter,
+                    pull_operation=mock.Mock(),
                 )
             self.assertEqual("ghcr.io/aicage/aicage-image-base@sha256:remote", digest)
             cleanup_mock.assert_called_once_with(

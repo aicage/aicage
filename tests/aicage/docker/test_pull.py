@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage import reporting
-from aicage.docker.pull import run_pull
+from aicage.docker.pull import PullOperation
 
 
 class DockerPullTests(TestCase):
@@ -14,16 +14,14 @@ class DockerPullTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             log_path = Path(tmp_dir) / "pull.log"
             with (
-                mock.patch(
-                    "aicage.docker.pull.create_pull_client",
-                    return_value=client,
-                ),
                 mock.patch("aicage.docker.pull.register_cleanup") as register_mock,
+                mock.patch(
+                    "aicage.docker.pull.create_pull_client", return_value=client
+                ),
             ):
-                run_pull(
+                PullOperation(reporting.ConsoleOperationReporter()).pull(
                     "ghcr.io/aicage/aicage:latest",
                     log_path,
-                    reporter=reporting.ConsoleOperationReporter(),
                 )
 
             payload = log_path.read_text(encoding="utf-8")
@@ -51,10 +49,6 @@ class DockerPullTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             log_path = Path(tmp_dir) / "pull.log"
             with (
-                mock.patch(
-                    "aicage.docker.pull.create_pull_client",
-                    return_value=client,
-                ),
                 mock.patch("sys.stdout", stdout),
                 mock.patch("sys.stderr", stderr),
                 mock.patch.object(stdout, "isatty", return_value=True),
@@ -65,11 +59,13 @@ class DockerPullTests(TestCase):
                 mock.patch(
                     "aicage.docker.pull.time.monotonic", side_effect=[1.0, 2.0, 3.0]
                 ),
+                mock.patch(
+                    "aicage.docker.pull.create_pull_client", return_value=client
+                ),
             ):
-                run_pull(
+                PullOperation(reporting.ConsoleOperationReporter()).pull(
                     "ghcr.io/aicage/aicage:latest",
                     log_path,
-                    reporter=reporting.ConsoleOperationReporter(),
                 )
 
             payload = log_path.read_text(encoding="utf-8")
@@ -96,10 +92,9 @@ class DockerPullTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             log_path = Path(tmp_dir) / "pull.log"
             with mock.patch(
-                "aicage.docker.pull.create_pull_client",
-                return_value=client,
+                "aicage.docker.pull.create_pull_client", return_value=client
             ):
-                run_pull("ghcr.io/aicage/aicage:latest", log_path, reporter=reporter)
+                PullOperation(reporter).pull("ghcr.io/aicage/aicage:latest", log_path)
 
         reporter.on_phase_started.assert_called_once()
         reporter.on_phase_log.assert_any_call(
@@ -129,17 +124,15 @@ class DockerPullTests(TestCase):
             log_path = Path(tmp_dir) / "pull.log"
             with (
                 mock.patch(
-                    "aicage.docker.pull.create_pull_client",
-                    return_value=client,
-                ),
-                mock.patch(
                     "aicage.docker.pull._report_progress"
                 ) as report_progress_mock,
+                mock.patch(
+                    "aicage.docker.pull.create_pull_client", return_value=client
+                ),
             ):
-                run_pull(
+                PullOperation(reporter).pull(
                     "ghcr.io/aicage/aicage:latest",
                     log_path,
-                    reporter=reporter,
                 )
 
         report_progress_mock.assert_called_once_with(
@@ -155,13 +148,11 @@ class DockerPullTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             log_path = Path(tmp_dir) / "pull.log"
             with mock.patch(
-                "aicage.docker.pull.create_pull_client",
-                return_value=client,
+                "aicage.docker.pull.create_pull_client", return_value=client
             ):
-                run_pull(
+                PullOperation(mock.Mock()).pull(
                     "ghcr.io/aicage/aicage:latest",
                     log_path,
-                    reporter=mock.Mock(),
                 )
 
             payload = log_path.read_text(encoding="utf-8")

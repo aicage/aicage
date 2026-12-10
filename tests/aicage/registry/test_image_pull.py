@@ -7,7 +7,7 @@ from unittest import TestCase, mock
 from docker.errors import DockerException
 
 from aicage.constants import IMAGE_REGISTRY, IMAGE_REPOSITORY
-from aicage.registry import _image_pull as image_pull
+from aicage.registry import image_pull
 
 
 class FakeDockerApi:
@@ -32,8 +32,14 @@ class FakeDockerClient:
         self.closed = True
 
 
+def _image_pull_operation(
+    reporter: mock.Mock,
+) -> image_pull.ImagePullOperation:
+    return image_pull.ImagePullOperation(reporter)
+
+
 class DockerInvocationTests(TestCase):
-    def test_pull_image_success_writes_log(self) -> None:
+    def test_pull_success_writes_log(self) -> None:
         image_ref = "repo:tag"
         reporter = mock.Mock()
         api = FakeDockerApi(
@@ -51,33 +57,28 @@ class DockerInvocationTests(TestCase):
                     return_value=None,
                 ),
                 mock.patch(
-                    "aicage.registry._image_pull.get_local_repo_digest_for_repo",
+                    "aicage.registry.image_pull.get_local_repo_digest_for_repo",
                     side_effect=["sha256:old", "sha256:new"],
                 ),
                 mock.patch(
                     "aicage.registry._pull_decision.get_remote_digest"
                 ) as remote_mock,
                 mock.patch(
-                    "aicage.registry._image_pull.SignatureVerificationOperation.resolve_verified_digest",
+                    "aicage.registry.image_pull.SignatureVerificationOperation.resolve_verified_digest",
                     return_value="repo@sha256:verified",
                 ) as verify_mock,
                 mock.patch(
-                    "aicage.docker.pull.create_pull_client",
-                    return_value=client,
-                ),
-                mock.patch(
-                    "aicage.registry._image_pull.cleanup_old_digest"
+                    "aicage.registry.image_pull.cleanup_old_digest"
                 ) as cleanup_mock,
                 mock.patch(
-                    "aicage.registry._image_pull.pull_log_path", return_value=log_path
+                    "aicage.registry.image_pull.pull_log_path", return_value=log_path
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+                mock.patch(
+                    "aicage.docker.pull.create_pull_client", return_value=client
+                ),
             ):
-                image_pull.pull_image(
-                    image_ref,
-                    update_approved=False,
-                    reporter=reporter,
-                )
+                _image_pull_operation(reporter).pull(image_ref, False)
             remote_mock.assert_not_called()
             verify_mock.assert_called_once_with(image_ref)
             cleanup_mock.assert_called_once_with(
@@ -118,7 +119,7 @@ class DockerInvocationTests(TestCase):
                 None,
             )
 
-    def test_pull_image_raises_on_sdk_error(self) -> None:
+    def test_pull_raises_on_sdk_error(self) -> None:
         image_ref = "repo:tag"
         reporter = mock.Mock()
         api = FakeDockerApi(events=[], exc=DockerException("network down"))
@@ -131,41 +132,37 @@ class DockerInvocationTests(TestCase):
                     return_value=None,
                 ),
                 mock.patch(
-                    "aicage.registry._image_pull.get_local_repo_digest_for_repo",
+                    "aicage.registry.image_pull.get_local_repo_digest_for_repo",
                     side_effect=["sha256:old", "sha256:new"],
                 ),
                 mock.patch(
                     "aicage.registry._pull_decision.get_remote_digest"
                 ) as remote_mock,
                 mock.patch(
-                    "aicage.registry._image_pull.SignatureVerificationOperation.resolve_verified_digest",
+                    "aicage.registry.image_pull.SignatureVerificationOperation.resolve_verified_digest",
                     return_value="repo@sha256:verified",
                 ) as verify_mock,
                 mock.patch(
-                    "aicage.docker.pull.create_pull_client",
-                    return_value=client,
-                ),
-                mock.patch(
-                    "aicage.registry._image_pull.cleanup_old_digest"
+                    "aicage.registry.image_pull.cleanup_old_digest"
                 ) as cleanup_mock,
                 mock.patch(
-                    "aicage.registry._image_pull.pull_log_path", return_value=log_path
+                    "aicage.registry.image_pull.pull_log_path", return_value=log_path
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO),
+                mock.patch(
+                    "aicage.docker.pull.create_pull_client", return_value=client
+                ),
             ):
                 with self.assertRaises(DockerException):
-                    image_pull.pull_image(
-                        image_ref,
-                        update_approved=False,
-                        reporter=reporter,
-                    )
+                    _image_pull_operation(reporter).pull(image_ref, False)
             remote_mock.assert_not_called()
             verify_mock.assert_called_once_with(image_ref)
             cleanup_mock.assert_not_called()
 
-    def test_pull_image_skips_when_up_to_date(self) -> None:
+    def test_pull_skips_when_up_to_date(self) -> None:
         image_ref = "repo:tag"
         reporter = mock.Mock()
+        docker_client_creator = mock.Mock()
         with tempfile.TemporaryDirectory() as tmp_dir:
             log_path = Path(tmp_dir) / "pull.log"
             with (
@@ -174,38 +171,34 @@ class DockerInvocationTests(TestCase):
                     return_value="same",
                 ),
                 mock.patch(
-                    "aicage.registry._image_pull.get_local_repo_digest_for_repo"
+                    "aicage.registry.image_pull.get_local_repo_digest_for_repo"
                 ) as local_repo_mock,
                 mock.patch(
                     "aicage.registry._pull_decision.get_remote_digest",
                     return_value="same",
                 ),
                 mock.patch(
-                    "aicage.registry._image_pull.SignatureVerificationOperation.resolve_verified_digest"
+                    "aicage.registry.image_pull.SignatureVerificationOperation.resolve_verified_digest"
                 ) as verify_mock,
-                mock.patch("aicage.docker.pull.create_pull_client") as client_mock,
                 mock.patch(
-                    "aicage.registry._image_pull.cleanup_old_digest"
+                    "aicage.registry.image_pull.cleanup_old_digest"
                 ) as cleanup_mock,
                 mock.patch(
-                    "aicage.registry._image_pull.pull_log_path", return_value=log_path
+                    "aicage.registry.image_pull.pull_log_path", return_value=log_path
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             ):
-                image_pull.pull_image(
-                    image_ref,
-                    update_approved=False,
-                    reporter=reporter,
-                )
-            client_mock.assert_not_called()
+                _image_pull_operation(reporter).pull(image_ref, False)
+            docker_client_creator.assert_not_called()
             verify_mock.assert_not_called()
             local_repo_mock.assert_not_called()
             cleanup_mock.assert_not_called()
             self.assertEqual("", stdout.getvalue())
 
-    def test_pull_image_skips_when_remote_unknown(self) -> None:
+    def test_pull_skips_when_remote_unknown(self) -> None:
         image_ref = "repo:tag"
         reporter = mock.Mock()
+        docker_client_creator = mock.Mock()
         with tempfile.TemporaryDirectory() as tmp_dir:
             log_path = Path(tmp_dir) / "pull.log"
             with (
@@ -214,30 +207,25 @@ class DockerInvocationTests(TestCase):
                     return_value="local",
                 ),
                 mock.patch(
-                    "aicage.registry._image_pull.get_local_repo_digest_for_repo"
+                    "aicage.registry.image_pull.get_local_repo_digest_for_repo"
                 ) as local_repo_mock,
                 mock.patch(
                     "aicage.registry._pull_decision.get_remote_digest",
                     return_value=None,
                 ),
                 mock.patch(
-                    "aicage.registry._image_pull.SignatureVerificationOperation.resolve_verified_digest"
+                    "aicage.registry.image_pull.SignatureVerificationOperation.resolve_verified_digest"
                 ) as verify_mock,
-                mock.patch("aicage.docker.pull.create_pull_client") as client_mock,
                 mock.patch(
-                    "aicage.registry._image_pull.cleanup_old_digest"
+                    "aicage.registry.image_pull.cleanup_old_digest"
                 ) as cleanup_mock,
                 mock.patch(
-                    "aicage.registry._image_pull.pull_log_path", return_value=log_path
+                    "aicage.registry.image_pull.pull_log_path", return_value=log_path
                 ),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             ):
-                image_pull.pull_image(
-                    image_ref,
-                    update_approved=False,
-                    reporter=reporter,
-                )
-            client_mock.assert_not_called()
+                _image_pull_operation(reporter).pull(image_ref, False)
+            docker_client_creator.assert_not_called()
             verify_mock.assert_not_called()
             local_repo_mock.assert_not_called()
             cleanup_mock.assert_not_called()

@@ -37,10 +37,6 @@ class PullOperation:
         logger.info("Image pull succeeded for %s", image_ref)
 
 
-def run_pull(image_ref: str, log_path: Path, reporter: OperationReporter) -> None:
-    PullOperation(reporter).pull(image_ref, log_path)
-
-
 def _format_pull_event(event: object) -> str:
     if isinstance(event, bytes):
         return event.decode("utf-8", errors="replace").rstrip("\n")

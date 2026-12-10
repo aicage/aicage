@@ -14,6 +14,17 @@ from aicage.registry.base_build._store import (
 )
 
 
+def _operation(
+    custom_base_build_operation: mock.Mock | None = None,
+) -> _ensure.BaseBuildOperation:
+    with mock.patch.object(
+        _ensure,
+        "CustomBaseBuildOperation",
+        return_value=custom_base_build_operation or mock.Mock(),
+    ):
+        return _ensure.BaseBuildOperation(mock.Mock())
+
+
 class EnsureCustomBaseImageTests(TestCase):
     def test_image_ref_uses_base_repository(self) -> None:
         self.assertEqual(
@@ -23,7 +34,6 @@ class EnsureCustomBaseImageTests(TestCase):
 
     def test_ensure_builds_when_missing(self) -> None:
         base_metadata = self._base_metadata()
-        reporter = mock.Mock()
         with tempfile.TemporaryDirectory() as tmp_dir:
             base_dir = Path(tmp_dir) / "custom"
             base_dir.mkdir()
@@ -31,6 +41,7 @@ class EnsureCustomBaseImageTests(TestCase):
                 "FROM ${FROM_IMAGE}\n", encoding="utf-8"
             )
             state_dir = Path(tmp_dir) / "state"
+            custom_base_build_operation = mock.Mock()
             with (
                 mock.patch(
                     "aicage.registry.base_build._store.paths_module.BASE_IMAGE_BUILD_STATE_DIR",
@@ -44,11 +55,12 @@ class EnsureCustomBaseImageTests(TestCase):
                     "aicage.registry.base_build.ensure.get_remote_digest",
                     return_value="sha256:remote",
                 ),
-                mock.patch("aicage.registry.base_build.ensure.run") as build_mock,
             ):
-                _ensure.ensure("custom", base_metadata, base_dir, reporter=reporter)
+                _operation(custom_base_build_operation).ensure(
+                    "custom", base_metadata, base_dir
+                )
 
-            build_mock.assert_called_once()
+            custom_base_build_operation.run.assert_called_once()
             record_path = state_dir / "base-custom.yml"
             payload = yaml.safe_load(record_path.read_text(encoding="utf-8"))
             self.assertEqual("custom", payload["base"])
@@ -56,7 +68,6 @@ class EnsureCustomBaseImageTests(TestCase):
 
     def test_ensure_skips_when_digest_matches(self) -> None:
         base_metadata = self._base_metadata()
-        reporter = mock.Mock()
         with tempfile.TemporaryDirectory() as tmp_dir:
             base_dir = Path(tmp_dir) / "custom"
             base_dir.mkdir()
@@ -64,6 +75,7 @@ class EnsureCustomBaseImageTests(TestCase):
                 "FROM ${FROM_IMAGE}\n", encoding="utf-8"
             )
             state_dir = Path(tmp_dir) / "state"
+            custom_base_build_operation = mock.Mock()
             with (
                 mock.patch(
                     "aicage.registry.base_build._store.paths_module.BASE_IMAGE_BUILD_STATE_DIR",
@@ -77,7 +89,6 @@ class EnsureCustomBaseImageTests(TestCase):
                     "aicage.registry.base_build.ensure.get_remote_digest",
                     return_value="sha256:remote",
                 ),
-                mock.patch("aicage.registry.base_build.ensure.run") as build_mock,
             ):
                 store = BuildStore()
                 store.save(
@@ -89,13 +100,14 @@ class EnsureCustomBaseImageTests(TestCase):
                         built_at="2024-01-01T00:00:00+00:00",
                     )
                 )
-                _ensure.ensure("custom", base_metadata, base_dir, reporter=reporter)
+                _operation(custom_base_build_operation).ensure(
+                    "custom", base_metadata, base_dir
+                )
 
-            build_mock.assert_not_called()
+            custom_base_build_operation.run.assert_not_called()
 
     def test_ensure_raises_on_build_failure(self) -> None:
         base_metadata = self._base_metadata()
-        reporter = mock.Mock()
         with tempfile.TemporaryDirectory() as tmp_dir:
             base_dir = Path(tmp_dir) / "custom"
             base_dir.mkdir()
@@ -103,6 +115,8 @@ class EnsureCustomBaseImageTests(TestCase):
                 "FROM ${FROM_IMAGE}\n", encoding="utf-8"
             )
             state_dir = Path(tmp_dir) / "state"
+            custom_base_build_operation = mock.Mock()
+            custom_base_build_operation.run.side_effect = DockerError("build failed")
             with (
                 mock.patch(
                     "aicage.registry.base_build._store.paths_module.BASE_IMAGE_BUILD_STATE_DIR",
@@ -116,13 +130,11 @@ class EnsureCustomBaseImageTests(TestCase):
                     "aicage.registry.base_build.ensure.get_remote_digest",
                     return_value="sha256:remote",
                 ),
-                mock.patch(
-                    "aicage.registry.base_build.ensure.run",
-                    side_effect=DockerError("build failed"),
-                ),
             ):
                 with self.assertRaises(DockerError):
-                    _ensure.ensure("custom", base_metadata, base_dir, reporter=reporter)
+                    _operation(custom_base_build_operation).ensure(
+                        "custom", base_metadata, base_dir
+                    )
 
     @staticmethod
     def test_ensure_cleans_up_old_digest() -> None:
@@ -134,7 +146,7 @@ class EnsureCustomBaseImageTests(TestCase):
             build_local=True,
             local_definition_dir=Path("/test-tmp/custom-base"),
         )
-        reporter = mock.Mock()
+        custom_base_build_operation = mock.Mock()
         with (
             mock.patch(
                 "aicage.registry.base_build.ensure.local_image_exists",
@@ -145,7 +157,6 @@ class EnsureCustomBaseImageTests(TestCase):
                 "aicage.registry.base_build.ensure._should_rebuild",
                 return_value=True,
             ),
-            mock.patch("aicage.registry.base_build.ensure.run") as build_mock,
             mock.patch(
                 "aicage.registry.base_build.ensure.get_remote_digest",
                 return_value="sha256:remote",
@@ -167,14 +178,13 @@ class EnsureCustomBaseImageTests(TestCase):
             ),
         ):
             store_cls.return_value.load.return_value = None
-            _ensure.ensure(
+            _operation(custom_base_build_operation).ensure(
                 "custom",
                 base_metadata,
                 Path("/test-tmp/custom-base"),
-                reporter=reporter,
             )
 
-        build_mock.assert_called_once()
+        custom_base_build_operation.run.assert_called_once()
         cleanup_mock.assert_called_once_with(
             LOCAL_IMAGE_BASE_REPOSITORY,
             "sha256:old",
@@ -183,7 +193,7 @@ class EnsureCustomBaseImageTests(TestCase):
 
     def test_ensure_reads_source_digest(self) -> None:
         base_metadata = self._base_metadata()
-        reporter = mock.Mock()
+        custom_base_build_operation = mock.Mock()
         with (
             mock.patch(
                 "aicage.registry.base_build.ensure.local_image_exists",
@@ -194,7 +204,6 @@ class EnsureCustomBaseImageTests(TestCase):
                 "aicage.registry.base_build.ensure.get_remote_digest",
                 return_value="sha256:remote",
             ) as digest_mock,
-            mock.patch("aicage.registry.base_build.ensure.run"),
             mock.patch(
                 "aicage.registry.base_build.ensure.build_log_path",
                 return_value=Path("/test-tmp/logs/custom-base.log"),
@@ -205,11 +214,10 @@ class EnsureCustomBaseImageTests(TestCase):
             ),
         ):
             store_cls.return_value.load.return_value = None
-            _ensure.ensure(
+            _operation(custom_base_build_operation).ensure(
                 "custom",
                 base_metadata,
                 Path("/test-tmp/custom-base"),
-                reporter=reporter,
             )
         digest_mock.assert_called_once_with("ubuntu:latest")
 
