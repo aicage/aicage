@@ -5,12 +5,12 @@ from aicage.cli_types import MenuMode
 from aicage.config.context import ConfigContext
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft
-from aicage.reporting import ConsoleOperationReporter, OperationReporter
+from aicage.reporting import OperationReporter
+from aicage.runtime.menu._containers import ApplicationContainer
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu._none_interaction import _NoneInteraction
 from aicage.runtime.menu.scope_change import ConfigScopeChange
 from aicage.runtime.menu.textual.interaction import TextualInteraction
-from aicage.runtime.menu.textual.services.execution_reporting import ExecutionReporter
 
 
 class RuntimeInteraction(Protocol):
@@ -42,6 +42,11 @@ class RuntimeInteraction(Protocol):
 
 
 def create_runtime_interaction(menu: MenuMode) -> RuntimeInteraction:
+    application_container = ApplicationContainer()
     if menu == "none":
-        return _NoneInteraction(ConsoleOperationReporter())
-    return TextualInteraction(ExecutionReporter())
+        return _NoneInteraction(
+            application_container.execution_container(
+                reporter=application_container.console_reporter()
+            )
+        )
+    return TextualInteraction(application_container)

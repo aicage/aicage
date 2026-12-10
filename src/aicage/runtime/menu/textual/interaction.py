@@ -1,11 +1,13 @@
 from collections.abc import Callable
 from copy import deepcopy
+from typing import cast
 
 from aicage.config.context import ConfigContext
 from aicage.config.run_config import RunConfig
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.reporting import OperationReporter
 from aicage.runtime._confirm import prompt_update_aicage
+from aicage.runtime.menu._containers import ApplicationContainer, ExecutionContainer
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu.scope_change import ConfigScopeChange
 
@@ -16,8 +18,14 @@ from .services.execution_reporting import ExecutionReporter
 
 
 class TextualInteraction:
-    def __init__(self, reporter: ExecutionReporter) -> None:
-        self._reporter = reporter
+    def __init__(self, application_container: ApplicationContainer) -> None:
+        self._application_container = application_container
+        self._reporter = cast(
+            ExecutionReporter,
+            application_container.execution_container(
+                reporter=application_container.textual_reporter()
+            ).reporter(),
+        )
 
     @property
     def reporter(self) -> OperationReporter:
@@ -50,15 +58,25 @@ class TextualInteraction:
         result = ExecutionApp(
             run_config,
             update_approved,
-            self._reporter,
+            self._create_execution_container(),
         ).run(inline=True)
         if isinstance(result, BaseException):
             raise result
 
     def execute_operation(self, operation: Callable[[OperationReporter], None]) -> None:
-        result = ExecutionApp(None, False, self._reporter, operation).run(inline=True)
+        result = ExecutionApp(
+            None,
+            False,
+            self._create_execution_container(),
+            operation,
+        ).run(inline=True)
         if isinstance(result, BaseException):
             raise result
+
+    def _create_execution_container(self) -> ExecutionContainer:
+        return self._application_container.execution_container(
+            reporter=self._application_container.textual_reporter()
+        )
 
 
 def _edit_draft_with_textual_app(

@@ -16,7 +16,7 @@ from aicage.constants import (
     IMAGE_UTIL_SOURCE_URL,
 )
 from aicage.docker.execution.cli import run_docker_command_capture
-from aicage.docker.pull import run_pull
+from aicage.docker.pull import PullOperation
 from aicage.docker.query import (
     cleanup_old_digest,
     get_local_repo_digest_for_repo,
@@ -48,36 +48,57 @@ _CREDENTIAL_AGENT_ANNOTATIONS: dict[str, str] = {
 }
 
 
-def resolve_verified_digest(
-    image_ref: str,
-    reporter: OperationReporter,
-) -> str:
-    logger = get_logger()
-    digest = get_remote_digest(image_ref)
-    if digest is None:
-        raise RegistryError(f"Failed to resolve remote digest for {image_ref}.")
+class SignatureVerificationOperation:
+    def __init__(self, pull_operation: PullOperation) -> None:
+        self._pull_operation = pull_operation
 
-    digest_ref = _with_digest(image_ref, digest)
-    _ensure_cosign_image(reporter=reporter)
-    logger.info("Verifying image signature for %s", digest_ref)
-    result = _run_cosign_verify(digest_ref)
-    output = _format_cosign_output(result)
-    if result.returncode == 0:
+    def resolve_verified_digest(self, image_ref: str) -> str:
+        logger = get_logger()
+        digest = get_remote_digest(image_ref)
+        if digest is None:
+            raise RegistryError(f"Failed to resolve remote digest for {image_ref}.")
+        digest_ref = _with_digest(image_ref, digest)
+        self._ensure_cosign_image()
+        logger.info("Verifying image signature for %s", digest_ref)
+        result = _run_cosign_verify(digest_ref)
+        output = _format_cosign_output(result)
+        if result.returncode == 0:
+            if output:
+                logger.info(
+                    "Image signature verification output for %s:\n%s",
+                    digest_ref,
+                    output,
+                )
+            _verify_manifest_annotations(digest_ref, expected_image_ref=image_ref)
+            logger.info("Image signature verification succeeded for %s", digest_ref)
+            return digest_ref
         if output:
-            logger.info(
+            logger.error(
                 "Image signature verification output for %s:\n%s", digest_ref, output
             )
-        _verify_manifest_annotations(digest_ref, expected_image_ref=image_ref)
-        logger.info("Image signature verification succeeded for %s", digest_ref)
-        return digest_ref
-    if output:
-        logger.error(
-            "Image signature verification output for %s:\n%s", digest_ref, output
+        raise RegistryError(
+            "Image signature verification failed for "
+            f"{digest_ref}.\nCosign output:\n{output}"
         )
-    raise RegistryError(
-        "Image signature verification failed for "
-        f"{digest_ref}.\nCosign output:\n{output}"
-    )
+
+    def _ensure_cosign_image(self) -> None:
+        logger = get_logger()
+        repository = _repository_for_image(COSIGN_IMAGE_REF)
+        local_digest = get_local_repo_digest_for_repo(COSIGN_IMAGE_REF, repository)
+        if local_image_exists(COSIGN_IMAGE_REF):
+            logger.info("Cosign image already present: %s", COSIGN_IMAGE_REF)
+            return
+        logger.info(
+            "Pulling cosign image %s for signature verification", COSIGN_IMAGE_REF
+        )
+        self._pull_operation.pull(COSIGN_IMAGE_REF, pull_log_path(COSIGN_IMAGE_REF))
+        cleanup_old_digest(repository, local_digest, COSIGN_IMAGE_REF)
+
+
+def resolve_verified_digest(image_ref: str, reporter: OperationReporter) -> str:
+    return SignatureVerificationOperation(
+        PullOperation(reporter)
+    ).resolve_verified_digest(image_ref)
 
 
 def _with_digest(image_ref: str, digest: str) -> str:
@@ -181,19 +202,6 @@ def _manifest_annotations(image_ref: str) -> dict[str, str]:
 def _format_cosign_output(result: subprocess.CompletedProcess[str]) -> str:
     parts = [result.stdout.strip(), result.stderr.strip()]
     return "\n".join(part for part in parts if part)
-
-
-def _ensure_cosign_image(reporter: OperationReporter) -> None:
-    logger = get_logger()
-    repository = _repository_for_image(COSIGN_IMAGE_REF)
-    local_digest = get_local_repo_digest_for_repo(COSIGN_IMAGE_REF, repository)
-    if local_image_exists(COSIGN_IMAGE_REF):
-        logger.info("Cosign image already present: %s", COSIGN_IMAGE_REF)
-        return
-    logger.info("Pulling cosign image %s for signature verification", COSIGN_IMAGE_REF)
-    log_path = pull_log_path(COSIGN_IMAGE_REF)
-    run_pull(COSIGN_IMAGE_REF, log_path, reporter=reporter)
-    cleanup_old_digest(repository, local_digest, COSIGN_IMAGE_REF)
 
 
 def _repository_for_image(image_ref: str) -> str:

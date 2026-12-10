@@ -68,8 +68,11 @@ class EnsureUtilImageTests(TestCase):
             mock.patch.object(
                 ensure_util_image, "get_local_repo_digest_for_repo", return_value=None
             ),
-            mock.patch.object(ensure_util_image, "resolve_verified_digest"),
-            mock.patch.object(ensure_util_image, "run_pull") as pull_mock,
+            mock.patch.object(
+                ensure_util_image.SignatureVerificationOperation,
+                "resolve_verified_digest",
+            ),
+            mock.patch.object(ensure_util_image.PullOperation, "pull") as pull_mock,
             mock.patch.object(ensure_util_image, "cleanup_old_digest") as cleanup_mock,
         ):
             ensure_util_image.ensure_util_image("example/image:tag", mock.Mock())
@@ -86,8 +89,11 @@ class EnsureUtilImageTests(TestCase):
             mock.patch.object(
                 ensure_util_image, "get_local_repo_digest_for_repo", return_value=None
             ),
-            mock.patch.object(ensure_util_image, "resolve_verified_digest"),
-            mock.patch.object(ensure_util_image, "run_pull"),
+            mock.patch.object(
+                ensure_util_image.SignatureVerificationOperation,
+                "resolve_verified_digest",
+            ),
+            mock.patch.object(ensure_util_image.PullOperation, "pull"),
             mock.patch.object(ensure_util_image, "cleanup_old_digest"),
         ):
             ensure_util_image.ensure_util_image(

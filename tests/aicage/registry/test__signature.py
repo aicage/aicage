@@ -162,7 +162,7 @@ class SignatureVerificationTests(TestCase):
                 "aicage.registry._signature.pull_log_path",
                 return_value=mock.Mock(),
             ) as log_mock,
-            mock.patch("aicage.registry._signature.run_pull") as pull_mock,
+            mock.patch("aicage.registry._signature.PullOperation.pull") as pull_mock,
             mock.patch("aicage.registry._signature.cleanup_old_digest") as cleanup_mock,
             mock.patch(
                 "aicage.registry._signature._run_cosign_verify",
@@ -178,7 +178,7 @@ class SignatureVerificationTests(TestCase):
             _signature.resolve_verified_digest(image_ref, reporter=reporter)
         log_mock.assert_called_once_with(constants.COSIGN_IMAGE_REF)
         pull_mock.assert_called_once_with(
-            constants.COSIGN_IMAGE_REF, log_mock.return_value, reporter=reporter
+            constants.COSIGN_IMAGE_REF, log_mock.return_value
         )
         cleanup_mock.assert_called_once_with(
             constants.COSIGN_IMAGE_REF.partition("@")[0],

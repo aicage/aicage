@@ -15,12 +15,14 @@ from aicage.reporting import OperationReporter
 from aicage.runtime.docker_args.mount_preferences import (
     apply_no_menu_cli_mount_preferences,
 )
+from aicage.runtime.menu._containers import ExecutionContainer
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 
 
 class _NoneInteraction:
-    def __init__(self, reporter: OperationReporter) -> None:
-        self.reporter = reporter
+    def __init__(self, execution_container: ExecutionContainer) -> None:
+        self._execution_container = execution_container
+        self.reporter = execution_container.reporter()
 
     @staticmethod
     def configure_run(
