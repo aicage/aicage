@@ -16,6 +16,7 @@ from aicage.paths import CUSTOM_BASES_DIR
 from aicage.registry._build_flow import maybe_build
 from aicage.registry._errors import RegistryError
 from aicage.registry._time import now_iso
+from aicage.registry.operation_services import create_agent_version_checker
 from aicage.reporting import OperationReporter
 
 from ..base_build.ensure import build_needed as base_build_needed
@@ -28,7 +29,6 @@ from ._refresh import (
     refresh_base_image_plan,
 )
 from ._store import BuildRecord, BuildStore
-from .agent_version.checker import AgentVersionChecker
 from .refs import _base_repository, get_base_image_ref
 
 
@@ -167,12 +167,11 @@ def _get_agent_version(
     definition_dir: Path,
     reporter: OperationReporter,
 ) -> str:
-    checker = AgentVersionChecker()
+    checker = create_agent_version_checker(reporter)
     return checker.get_version(
         run_config.agent,
         agent_metadata,
         definition_dir,
-        reporter=reporter,
     )
 
 

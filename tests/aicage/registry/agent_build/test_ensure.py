@@ -46,7 +46,7 @@ class EnsureLocalImageTests(TestCase):
                     return_value=False,
                 ),
                 mock.patch(
-                    "aicage.registry.agent_build.ensure.AgentVersionChecker"
+                    "aicage.registry.agent_build.ensure.create_agent_version_checker"
                 ) as checker_cls,
             ):
                 checker_cls.return_value.get_version.return_value = "1.2.3"
@@ -64,7 +64,7 @@ class EnsureLocalImageTests(TestCase):
                 return_value="ghcr.io/aicage/aicage-image-base@sha256:base",
             ),
             mock.patch(
-                "aicage.registry.agent_build.ensure.AgentVersionChecker"
+                "aicage.registry.agent_build.ensure.create_agent_version_checker"
             ) as checker_cls,
         ):
             checker_cls.return_value.get_version.side_effect = RegistryError(
@@ -89,7 +89,7 @@ class EnsureLocalImageTests(TestCase):
                 return_value=True,
             ),
             mock.patch(
-                "aicage.registry.agent_build.ensure.AgentVersionChecker"
+                "aicage.registry.agent_build.ensure.create_agent_version_checker"
             ) as checker_cls,
             mock.patch("aicage.registry.agent_build.ensure.run") as build_mock,
         ):
@@ -157,7 +157,7 @@ class EnsureLocalImageTests(TestCase):
                 return_value=False,
             ),
             mock.patch(
-                "aicage.registry.agent_build.ensure.AgentVersionChecker"
+                "aicage.registry.agent_build.ensure.create_agent_version_checker"
             ) as checker_cls,
         ):
             checker_cls.return_value.get_version.return_value = "1.2.3"
@@ -202,7 +202,7 @@ class EnsureLocalImageTests(TestCase):
                     "aicage.registry.agent_build.ensure.cleanup_old_digest"
                 ) as cleanup_mock,
                 mock.patch(
-                    "aicage.registry.agent_build.ensure.AgentVersionChecker"
+                    "aicage.registry.agent_build.ensure.create_agent_version_checker"
                 ) as checker_cls,
             ):
                 checker_cls.return_value.get_version.return_value = "1.2.3"
@@ -276,7 +276,7 @@ class EnsureLocalImageTests(TestCase):
                 ),
                 mock.patch("aicage.registry.agent_build.ensure.run") as build_mock,
                 mock.patch(
-                    "aicage.registry.agent_build.ensure.AgentVersionChecker"
+                    "aicage.registry.agent_build.ensure.create_agent_version_checker"
                 ) as checker_cls,
             ):
                 checker_cls.return_value.get_version.return_value = "1.2.3"

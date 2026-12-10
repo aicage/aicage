@@ -58,22 +58,26 @@ class ExecuteImageSetupTests(TestCase):
         run_mock.assert_called_once_with(inline=True)
 
 
-class ExecuteOperationTests(TestCase):
+class ExecuteUtilityImageSetupTests(TestCase):
     @staticmethod
-    def test_execute_operation() -> None:
+    def test_execute_utility_image_setup() -> None:
         reporter = ExecutionReporter()
         resolved = interaction.TextualInteraction(
             _build_application_container(reporter)
         )
-        operation = mock.Mock()
 
         with mock.patch(
-            "aicage.runtime.menu.textual.interaction.ExecutionApp.run",
-            return_value=None,
-        ) as run_mock:
-            resolved.execute_operation(operation)
+            "aicage.runtime.menu.textual.interaction.ExecutionApp"
+        ) as app_cls:
+            resolved.execute_utility_image_setup("image:tag", mock.Mock())
 
-        run_mock.assert_called_once_with(inline=True)
+        app_cls.assert_called_once_with(
+            None,
+            False,
+            mock.ANY,
+            utility_image_setup=("image:tag", mock.ANY),
+        )
+        app_cls.return_value.run.assert_called_once_with(inline=True)
 
 
 class TextualInteractionTests(TestCase):

@@ -9,7 +9,7 @@ import pytest
 from aicage.config.agent.models import AgentMetadata
 from aicage.constants import VERSION_CHECK_IMAGE
 from aicage.docker.query import local_image_exists
-from aicage.registry.agent_build.agent_version.checker import AgentVersionChecker
+from aicage.registry.operation_services import create_agent_version_checker
 
 from ._helpers import require_integration
 
@@ -61,7 +61,7 @@ def test_version_check_falls_back_to_builder(
         )
         _write_executable(agent_dir / "version.sh", version_sh)
 
-        checker = AgentVersionChecker()
+        checker = create_agent_version_checker(mock.Mock())
         result = checker.get_version(
             "npm-agent",
             AgentMetadata(
@@ -74,7 +74,6 @@ def test_version_check_falls_back_to_builder(
                 local_definition_dir=agent_dir,
             ),
             agent_dir,
-            reporter=mock.Mock(),
         )
 
         assert result
