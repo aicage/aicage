@@ -20,8 +20,8 @@ Instead, public symbols must be named without a leading underscore and be used o
 - Package scope: files imported outside their package are public. Internal-only files should be prefixed
   with ``_``. A public-named symbol in an underscore-prefixed module is package-private: it may be used by another
   module in the same package, but not outside that package.
-- Class scope: methods and attributes used outside the class are public. Internal-only members must be
-  prefixed with ``_``.
+- Class scope: methods and attributes used outside the class are public, including within the same module.
+  Internal-only members must be prefixed with ``_``.
 
 ## How enforcement works
 
