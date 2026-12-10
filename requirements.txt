@@ -6,6 +6,6 @@ rich>=14.2.0,<16
 textual>=8.2.8,<9
 
 # Updates due to reports by 'osv-scanner'
-idna>=3.20,<4
+idna>=3.21,<4
 # Transitive security floor for docker -> requests -> certifi; remove if Docker no longer needs it.
 certifi>=2026.11.20,<2027
