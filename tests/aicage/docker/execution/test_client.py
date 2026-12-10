@@ -2,15 +2,18 @@ from unittest import TestCase, mock
 
 from docker.errors import DockerException
 
+from aicage.constants import (
+    DOCKER_LOCAL_METADATA_TIMEOUT_SECONDS,
+    DOCKER_PULL_REQUEST_TIMEOUT_SECONDS,
+)
 from aicage.docker.errors import DockerError
-from aicage.docker.execution import client as _client
+from aicage.docker.execution.client import (
+    create_pull_client,
+    get_docker_client,
+)
 
 
 class DockerClientTests(TestCase):
-    def setUp(self) -> None:
-        _client.get_docker_client.cache_clear()
-        _client.get_docker_pull_client.cache_clear()
-
     @staticmethod
     def test_get_docker_client_uses_timeout() -> None:
         host = mock.Mock(host="unix:///run/docker.sock")
@@ -23,15 +26,15 @@ class DockerClientTests(TestCase):
                 "aicage.docker.execution.client.docker.DockerClient"
             ) as client_ctor,
         ):
-            _client.get_docker_client()
+            get_docker_client()
 
         client_ctor.assert_called_once_with(
             base_url="unix:///run/docker.sock",
-            timeout=_client.DOCKER_LOCAL_METADATA_TIMEOUT_SECONDS,
+            timeout=DOCKER_LOCAL_METADATA_TIMEOUT_SECONDS,
         )
 
     @staticmethod
-    def test_get_docker_pull_client_uses_timeout() -> None:
+    def test_create_pull_client_uses_timeout() -> None:
         host = mock.Mock(host="unix:///run/docker.sock")
         with (
             mock.patch(
@@ -42,11 +45,11 @@ class DockerClientTests(TestCase):
                 "aicage.docker.execution.client.docker.DockerClient"
             ) as client_ctor,
         ):
-            _client.get_docker_pull_client()
+            create_pull_client()
 
         client_ctor.assert_called_once_with(
             base_url="unix:///run/docker.sock",
-            timeout=_client.DOCKER_PULL_REQUEST_TIMEOUT_SECONDS,
+            timeout=DOCKER_PULL_REQUEST_TIMEOUT_SECONDS,
         )
 
     def test_get_docker_client_raises_clean_error_when_docker_missing(self) -> None:
@@ -62,14 +65,14 @@ class DockerClientTests(TestCase):
             ),
         ):
             with self.assertRaises(DockerError) as raised:
-                _client.get_docker_client()
+                get_docker_client()
 
         self.assertEqual(
             "Docker is not running or not reachable. Start Docker and retry.",
             str(raised.exception),
         )
 
-    def test_get_docker_pull_client_raises_clean_error_when_docker_missing(
+    def test_create_pull_client_raises_clean_error_when_docker_missing(
         self,
     ) -> None:
         host = mock.Mock(host="unix:///run/docker.sock")
@@ -84,7 +87,7 @@ class DockerClientTests(TestCase):
             ),
         ):
             with self.assertRaises(DockerError) as raised:
-                _client.get_docker_pull_client()
+                create_pull_client()
 
         self.assertEqual(
             "Docker is not running or not reachable. Start Docker and retry.",
