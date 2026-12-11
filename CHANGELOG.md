@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.2]
+
+### Changed
+
+- Switching configuration scopes now loads the selected scope's saved configuration instead of carrying the current
+  draft into it. The setup UI prompts before discarding unsaved changes.
+
+### Quality
+
+- Expanded configuration and image setup tests, added schema validation for agent and base definitions, and updated
+  dependencies and the pinned Cosign image.
+
+### Internal
+
+- Introduced execution-scoped dependency injection for image operations and reporting. This reduces the need to pass
+  infrastructure dependencies through multiple layers, isolates reporting between executions, and makes services
+  easier to test with controlled dependencies.
+- Encapsulated image builds and SSH/GnuPG credential sidecar setup to reduce coupling between orchestration and its
+  collaborators. Docker clients are now created per operation, preventing a closed cached client from being reused.
+- Removed unused helpers and strengthened Python visibility checks to keep package and class boundaries clear.
+
 ## [1.8.1] - 2026-12-07
 
 ### Changed
