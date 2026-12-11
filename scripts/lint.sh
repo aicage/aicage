@@ -61,6 +61,17 @@ if [[ ${#bats_scripts[@]} -gt 0 ]]; then
   shellcheck -x -e SC2154,SC2218 "${bats_scripts[@]}"
 fi
 
+# Schemas
+echo "Validate agent.yml files with schema"
+check-jsonschema \
+  --schemafile config/validation/agent.schema.json \
+  config/agent-build/agents/*/agent.yml
+
+echo "Validate base.yml files with schema"
+check-jsonschema \
+  --schemafile config/validation/base.schema.json \
+  config/base-build/bases/*/base.yml
+
 # ruff (Python)
 echo "Validate Python with ruff"
 ruff --quiet check .
