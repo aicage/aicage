@@ -7,6 +7,7 @@ from aicage.config.run_config_draft import RunConfigDraft
 from aicage.registry.ensure_image import ImageSetupPlan
 from aicage.registry.ensure_util_image import UtilImageSetupAction
 from aicage.runtime._confirm import prompt_update_aicage
+from aicage.runtime.credential_agent.forwarding import CredentialPlan, CredentialSetup
 from aicage.runtime.menu._containers import ApplicationContainer, ExecutionContainer
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu.scope_change import ConfigScopeChange
@@ -76,6 +77,18 @@ class TextualInteraction:
         ).run(inline=True)
         if isinstance(result, BaseException):
             raise result
+
+    def prepare_credentials(
+        self, plan: CredentialPlan, *, interactive: bool
+    ) -> CredentialSetup:
+        return (
+            self._create_execution_container()
+            .credential_agent_operation()
+            .prepare(
+                plan,
+                interactive=interactive,
+            )
+        )
 
     def _create_execution_container(self) -> ExecutionContainer:
         return self._application_container.execution_container(

@@ -217,10 +217,6 @@ class EntrypointTests(TestCase):
                 side_effect=prepare_credential_image,
             ),
             mock.patch(
-                "aicage.cli.entrypoint.prepare_credentials",
-                side_effect=prepare_credentials,
-            ),
-            mock.patch(
                 "aicage.cli.entrypoint.prepare_image",
                 side_effect=prepare_image,
             ),
@@ -230,6 +226,7 @@ class EntrypointTests(TestCase):
             ),
             mock.patch("aicage.cli.entrypoint.run_container"),
         ):
+            interaction.prepare_credentials.side_effect = prepare_credentials
             exit_code = main(["codex"])
 
         self.assertEqual(0, exit_code)

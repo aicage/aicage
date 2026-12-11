@@ -6,16 +6,16 @@ from docker.models.containers import Container
 
 from aicage.docker.errors import DockerError
 from aicage.docker.execution.cli import run_docker_command
-from aicage.docker.execution.client import get_docker_client
 
 from ._resource_exec import terminal_streams
 from ._resource_lifecycle import _find_container
 from ._resource_models import _CredentialResource
 
 
-def _gpg_key_is_usable(resource: _CredentialResource, fingerprint: str) -> bool:
+def _gpg_key_is_usable(
+    client: DockerClient, resource: _CredentialResource, fingerprint: str
+) -> bool:
     """Return whether the sidecar can sign without prompting for a key."""
-    client = get_docker_client()
     container = _sidecar_container(client, resource)
     output = _run_gpg_command(
         client,
@@ -35,8 +35,7 @@ def _gpg_key_is_usable(resource: _CredentialResource, fingerprint: str) -> bool:
     )
 
 
-def _gpg_keygrips(resource: _CredentialResource) -> set[str]:
-    client = get_docker_client()
+def _gpg_keygrips(client: DockerClient, resource: _CredentialResource) -> set[str]:
     container = _sidecar_container(client, resource)
     output = _run_gpg_command(
         client,
@@ -48,8 +47,7 @@ def _gpg_keygrips(resource: _CredentialResource) -> set[str]:
     return set(output.splitlines())
 
 
-def _gpg_fingerprints(resource: _CredentialResource) -> list[str]:
-    client = get_docker_client()
+def _gpg_fingerprints(client: DockerClient, resource: _CredentialResource) -> list[str]:
     container = _sidecar_container(client, resource)
     output = _run_gpg_command(
         client,
@@ -61,8 +59,9 @@ def _gpg_fingerprints(resource: _CredentialResource) -> list[str]:
     return output.splitlines()
 
 
-def _gpg_source_keygrips(resource: _CredentialResource) -> set[str]:
-    client = get_docker_client()
+def _gpg_source_keygrips(
+    client: DockerClient, resource: _CredentialResource
+) -> set[str]:
     container = _sidecar_container(client, resource)
     output = _run_gpg_command(
         client,
@@ -74,8 +73,7 @@ def _gpg_source_keygrips(resource: _CredentialResource) -> set[str]:
     return set(output.splitlines())
 
 
-def _reset_gpg_agent(resource: _CredentialResource) -> None:
-    client = get_docker_client()
+def _reset_gpg_agent(client: DockerClient, resource: _CredentialResource) -> None:
     container = _sidecar_container(client, resource)
     _run_gpg_command(
         client,

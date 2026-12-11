@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from shutil import copy2, which
 
+from docker.client import DockerClient
+
 from aicage._logging import get_logger
 from aicage.config.context import ConfigContext
 from aicage.config.project_config import AgentConfig
@@ -80,33 +82,36 @@ def _gpg_forwarding() -> _GpgForwardingPlan | None:
     return _GpgForwardingPlan(gpg_home, True)
 
 
-def _reload_gpg_keys(
-    resources: list[_CredentialResource],
-    *,
-    interactive: bool,
-) -> None:
-    resource = next(
-        (item for item in resources if item.protocol is _CredentialProtocol.GPG), None
-    )
-    if resource is None:
-        return
-    keygrips = _gpg_source_keygrips(resource)
-    if _gpg_keygrips(resource) != keygrips:
-        _reset_gpg_agent(resource)
-    fingerprints = _gpg_fingerprints(resource)
-    for fingerprint in fingerprints:
-        if _gpg_key_is_usable(resource, fingerprint):
-            continue
-        if not interactive:
-            _warn_unavailable_gpg_key(fingerprint, "credential sidecar")
-            continue
-        try:
-            _load_gpg_key_interactively(resource, fingerprint)
-        except DockerError:
-            _warn_unavailable_gpg_key(fingerprint, "credential sidecar")
-            continue
-        if not _gpg_key_is_usable(resource, fingerprint):
-            _warn_unavailable_gpg_key(fingerprint, "credential sidecar")
+class _GpgSidecar:
+    def __init__(self, client: DockerClient) -> None:
+        self._client = client
+
+    def reconcile(
+        self, resources: list[_CredentialResource], *, interactive: bool
+    ) -> None:
+        resource = next(
+            (item for item in resources if item.protocol is _CredentialProtocol.GPG),
+            None,
+        )
+        if resource is None:
+            return
+        keygrips = _gpg_source_keygrips(self._client, resource)
+        if _gpg_keygrips(self._client, resource) != keygrips:
+            _reset_gpg_agent(self._client, resource)
+        fingerprints = _gpg_fingerprints(self._client, resource)
+        for fingerprint in fingerprints:
+            if _gpg_key_is_usable(self._client, resource, fingerprint):
+                continue
+            if not interactive:
+                _warn_unavailable_gpg_key(fingerprint, "credential sidecar")
+                continue
+            try:
+                _load_gpg_key_interactively(resource, fingerprint)
+            except DockerError:
+                _warn_unavailable_gpg_key(fingerprint, "credential sidecar")
+                continue
+            if not _gpg_key_is_usable(self._client, resource, fingerprint):
+                _warn_unavailable_gpg_key(fingerprint, "credential sidecar")
 
 
 def _prepare_direct_gpg_keys(gpg_home: Path, *, interactive: bool) -> None:

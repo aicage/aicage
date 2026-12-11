@@ -3,7 +3,8 @@
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-from aicage.docker.execution.client import get_docker_client
+from docker.client import DockerClient
+
 from aicage.paths import HOST_SSH_DIR
 
 from ._resource_lifecycle import (
@@ -24,6 +25,7 @@ from ._resource_models import (
 
 
 def _ensure_resources(
+    client: DockerClient,
     protocols: Iterable[_CredentialProtocol],
     image: _ImageSpec,
     gpg_home: Path | None = None,
@@ -33,7 +35,6 @@ def _ensure_resources(
     if not requested:
         return []
     with _resource_lock():
-        client = get_docker_client()
         for resource in requested:
             volume = _ensure_volume(client, resource)
             container = _find_container(client, resource)

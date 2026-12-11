@@ -21,11 +21,10 @@ class ResourceSshTests(TestCase):
         client.api.exec_inspect.return_value = {"ExitCode": 0}
         container = mock.Mock()
         with (
-            mock.patch.object(_resource_ssh, "get_docker_client", return_value=client),
             mock.patch.object(_resource_ssh, "_find_container", return_value=container),
         ):
             _resource_ssh._load_ssh_key(
-                resource, PurePosixPath("/credential/ssh/id_ed25519"), "secret"
+                client, resource, PurePosixPath("/credential/ssh/id_ed25519"), "secret"
             )
 
         stream.sendall.assert_called_once_with(b"secret\n")
@@ -46,12 +45,11 @@ class ResourceSshTests(TestCase):
     def test_load_ssh_key_rejects_missing_sidecar(self) -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         with (
-            mock.patch.object(_resource_ssh, "get_docker_client"),
             mock.patch.object(_resource_ssh, "_find_container", return_value=None),
             self.assertRaisesRegex(DockerError, "unavailable"),
         ):
             _resource_ssh._load_ssh_key(
-                resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
+                mock.Mock(), resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
             )
 
     @staticmethod
@@ -102,10 +100,9 @@ class ResourceSshTests(TestCase):
         client.api.exec_inspect.return_value = {"ExitCode": 0}
         container = mock.Mock()
         with (
-            mock.patch.object(_resource_ssh, "get_docker_client", return_value=client),
             mock.patch.object(_resource_ssh, "_find_container", return_value=container),
         ):
-            identities = _resource_ssh._list_ssh_identities(resource)
+            identities = _resource_ssh._list_ssh_identities(client, resource)
 
         self.assertEqual(["ssh-ed25519 AAAA first"], identities)
         client.api.exec_create.assert_called_once_with(
@@ -122,11 +119,10 @@ class ResourceSshTests(TestCase):
         client.api.exec_inspect.return_value = {"ExitCode": 0}
         container = mock.Mock()
         with (
-            mock.patch.object(_resource_ssh, "get_docker_client", return_value=client),
             mock.patch.object(_resource_ssh, "_find_container", return_value=container),
         ):
             fingerprint = _resource_ssh._ssh_key_fingerprint(
-                resource, PurePosixPath("/credential/ssh/id_ed25519")
+                client, resource, PurePosixPath("/credential/ssh/id_ed25519")
             )
 
         self.assertEqual("SHA256:key", fingerprint)
@@ -148,14 +144,13 @@ class ResourceSshTests(TestCase):
         client.api.exec_start.return_value = b"encrypted\n"
         client.api.exec_inspect.return_value = {"ExitCode": 0}
         with (
-            mock.patch.object(_resource_ssh, "get_docker_client", return_value=client),
             mock.patch.object(
                 _resource_ssh, "_find_container", return_value=mock.Mock()
             ),
         ):
             self.assertTrue(
                 _resource_ssh._ssh_key_is_encrypted(
-                    resource, PurePosixPath("/credential/ssh/id_ed25519")
+                    client, resource, PurePosixPath("/credential/ssh/id_ed25519")
                 )
             )
 
@@ -169,10 +164,9 @@ class ResourceSshTests(TestCase):
         client.api.exec_inspect.return_value = {"ExitCode": 0}
         container = mock.Mock()
         with (
-            mock.patch.object(_resource_ssh, "get_docker_client", return_value=client),
             mock.patch.object(_resource_ssh, "_find_container", return_value=container),
         ):
-            _resource_ssh._remove_ssh_identity(resource, "ssh-ed25519 AAAA key")
+            _resource_ssh._remove_ssh_identity(client, resource, "ssh-ed25519 AAAA key")
 
         stream.sendall.assert_called_once_with(b"ssh-ed25519 AAAA key\n")
         client.api.exec_create.assert_called_once_with(
@@ -190,14 +184,13 @@ class ResourceSshTests(TestCase):
         client.api.exec_start.return_value = stream
         client.api.exec_inspect.return_value = {"ExitCode": 1}
         with (
-            mock.patch.object(_resource_ssh, "get_docker_client", return_value=client),
             mock.patch.object(
                 _resource_ssh, "_find_container", return_value=mock.Mock()
             ),
             self.assertRaisesRegex(DockerError, "Failed to load"),
         ):
             _resource_ssh._load_ssh_key(
-                resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
+                client, resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
             )
 
     def test_load_ssh_key_waits_for_remote_exec_completion(self) -> None:
@@ -211,14 +204,13 @@ class ResourceSshTests(TestCase):
             {"Running": False, "ExitCode": 0},
         ]
         with (
-            mock.patch.object(_resource_ssh, "get_docker_client", return_value=client),
             mock.patch.object(
                 _resource_ssh, "_find_container", return_value=mock.Mock()
             ),
             mock.patch("aicage.runtime.credential_agent._resource_exec.time.sleep"),
         ):
             _resource_ssh._load_ssh_key(
-                resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
+                client, resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
             )
 
         self.assertEqual(2, client.api.exec_inspect.call_count)
@@ -231,14 +223,13 @@ class ResourceSshTests(TestCase):
         client.api.exec_start.return_value = stream
         client.api.exec_inspect.return_value = {"ExitCode": 1}
         with (
-            mock.patch.object(_resource_ssh, "get_docker_client", return_value=client),
             mock.patch.object(
                 _resource_ssh, "_find_container", return_value=mock.Mock()
             ),
             self.assertRaisesRegex(DockerError, "Failed to load"),
         ):
             _resource_ssh._load_ssh_key(
-                resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
+                client, resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
             )
 
         stream.recv.assert_not_called()
@@ -248,12 +239,11 @@ class ResourceSshTests(TestCase):
         client = mock.Mock()
         client.api.exec_create.side_effect = _resource_ssh.DockerException("failed")
         with (
-            mock.patch.object(_resource_ssh, "get_docker_client", return_value=client),
             mock.patch.object(
                 _resource_ssh, "_find_container", return_value=mock.Mock()
             ),
             self.assertRaisesRegex(DockerError, "Failed to load"),
         ):
             _resource_ssh._load_ssh_key(
-                resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
+                client, resource, PurePosixPath("/credential/ssh/id_ed25519"), ""
             )

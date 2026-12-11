@@ -8,7 +8,7 @@ class CredentialImageSetupTests(TestCase):
     @staticmethod
     def test_prepare_credential_image_skips_when_credentials_are_disabled() -> None:
         interaction = mock.Mock()
-        plan = forwarding._CredentialPlan([], [], [], None, None)
+        plan = forwarding.CredentialPlan([], [], [], None, None)
 
         with mock.patch.object(image_setup, "util_image_setup_action") as plan_mock:
             image_setup.prepare_credential_image(plan, interaction)
@@ -19,7 +19,7 @@ class CredentialImageSetupTests(TestCase):
     @staticmethod
     def test_prepare_credential_image_skips_a_current_image() -> None:
         interaction = mock.Mock()
-        plan = forwarding._CredentialPlan([], [], [_CredentialProtocol.SSH], None, None)
+        plan = forwarding.CredentialPlan([], [], [_CredentialProtocol.SSH], None, None)
 
         with mock.patch.object(
             image_setup,
@@ -33,7 +33,7 @@ class CredentialImageSetupTests(TestCase):
     @staticmethod
     def test_prepare_credential_image_executes_required_setup() -> None:
         interaction = mock.Mock()
-        plan = forwarding._CredentialPlan([], [], [_CredentialProtocol.GPG], None, None)
+        plan = forwarding.CredentialPlan([], [], [_CredentialProtocol.GPG], None, None)
         with (
             mock.patch.object(
                 image_setup,

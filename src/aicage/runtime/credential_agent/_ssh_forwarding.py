@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from shutil import which
 
+from docker.client import DockerClient
+
 from aicage._logging import get_logger
 from aicage.docker.errors import DockerError
 from aicage.paths import HOST_SSH_DIR, container_project_path
@@ -187,52 +189,61 @@ def _ssh_key_is_encrypted(key: Path) -> bool:
     return result.returncode != 0
 
 
-def _reload_ssh_keys(
-    resources: list[_CredentialResource], *, interactive: bool
-) -> None:
-    resource = next(
-        (item for item in resources if item.protocol is _CredentialProtocol.SSH), None
-    )
-    if resource is None:
-        return
-    desired_keys: dict[str, tuple[Path, PurePosixPath, PurePosixPath]] = {}
-    for key in _resolve_ssh_key_files():
-        try:
-            relative_key = key.relative_to(HOST_SSH_DIR)
-        except ValueError as exc:
-            raise RuntimeError(
-                f"SSH key '{key}' is outside {HOST_SSH_DIR} and cannot be shared safely."
-            ) from exc
-        sidecar_key = resource.credential_directory / relative_key
-        desired_keys[_sidecar_ssh_key_fingerprint(resource, sidecar_key)] = (
-            key,
-            sidecar_key,
-            container_project_path(key),
+class _SshSidecar:
+    def __init__(self, client: DockerClient) -> None:
+        self._client = client
+
+    def reconcile(
+        self, resources: list[_CredentialResource], *, interactive: bool
+    ) -> None:
+        resource = next(
+            (item for item in resources if item.protocol is _CredentialProtocol.SSH),
+            None,
         )
-    sidecar_keys = {
-        _sidecar_ssh_identity_fingerprint(resource, identity): identity
-        for identity in _list_ssh_identities(resource)
-    }
-    for fingerprint, identity in sidecar_keys.items():
-        if fingerprint not in desired_keys:
-            _remove_ssh_identity(resource, identity)
-    for fingerprint, (key, sidecar_key, target_key) in desired_keys.items():
-        if fingerprint not in sidecar_keys:
+        if resource is None:
+            return
+        desired_keys: dict[str, tuple[Path, PurePosixPath, PurePosixPath]] = {}
+        for key in _resolve_ssh_key_files():
             try:
-                _load_ssh_key(resource, sidecar_key, "", target_key)
-            except DockerError:
-                if not _sidecar_ssh_key_is_encrypted(resource, sidecar_key):
-                    raise RuntimeError(
-                        f"Failed to load unprotected SSH key '{key.name}' into the "
-                        "credential sidecar."
-                    ) from None
-                if interactive:
-                    try:
-                        _load_ssh_key_interactively(resource, sidecar_key, target_key)
-                    except DockerError:
+                relative_key = key.relative_to(HOST_SSH_DIR)
+            except ValueError as exc:
+                raise RuntimeError(
+                    f"SSH key '{key}' is outside {HOST_SSH_DIR} and cannot be shared safely."
+                ) from exc
+            sidecar_key = resource.credential_directory / relative_key
+            desired_keys[
+                _sidecar_ssh_key_fingerprint(self._client, resource, sidecar_key)
+            ] = (key, sidecar_key, container_project_path(key))
+        sidecar_keys = {
+            _sidecar_ssh_identity_fingerprint(
+                self._client, resource, identity
+            ): identity
+            for identity in _list_ssh_identities(self._client, resource)
+        }
+        for fingerprint, identity in sidecar_keys.items():
+            if fingerprint not in desired_keys:
+                _remove_ssh_identity(self._client, resource, identity)
+        for fingerprint, (key, sidecar_key, target_key) in desired_keys.items():
+            if fingerprint not in sidecar_keys:
+                try:
+                    _load_ssh_key(self._client, resource, sidecar_key, "", target_key)
+                except DockerError:
+                    if not _sidecar_ssh_key_is_encrypted(
+                        self._client, resource, sidecar_key
+                    ):
+                        raise RuntimeError(
+                            f"Failed to load unprotected SSH key '{key.name}' into the "
+                            "credential sidecar."
+                        ) from None
+                    if interactive:
+                        try:
+                            _load_ssh_key_interactively(
+                                resource, sidecar_key, target_key
+                            )
+                        except DockerError:
+                            _warn_unavailable_ssh_key(key, "credential sidecar")
+                    else:
                         _warn_unavailable_ssh_key(key, "credential sidecar")
-                else:
-                    _warn_unavailable_ssh_key(key, "credential sidecar")
 
 
 def _warn_unavailable_ssh_key(key: Path, destination: str) -> None:

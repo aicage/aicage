@@ -7,11 +7,11 @@ from aicage.registry.ensure_util_image import (
 )
 from aicage.runtime.menu.interaction import RuntimeInteraction
 
-from .forwarding import _CredentialPlan
+from .forwarding import CredentialPlan
 
 
 def prepare_credential_image(
-    plan: _CredentialPlan, interaction: RuntimeInteraction
+    plan: CredentialPlan, interaction: RuntimeInteraction
 ) -> None:
     if not plan.protocols:
         return

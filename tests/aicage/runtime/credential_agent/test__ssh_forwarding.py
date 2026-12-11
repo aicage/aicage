@@ -426,7 +426,7 @@ class SshForwardingTests(TestCase):
         )
 
     @staticmethod
-    def test_reload_ssh_keys_loads_missing_key_with_an_empty_passphrase() -> None:
+    def test_reconcile_loads_missing_key_with_an_empty_passphrase() -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         key = Path("/test-tmp/.ssh/id_ed25519")
         with (
@@ -442,8 +442,11 @@ class SshForwardingTests(TestCase):
             mock.patch.object(_ssh_forwarding, "_list_ssh_identities", return_value=[]),
             mock.patch.object(_ssh_forwarding, "_load_ssh_key") as load_mock,
         ):
-            _ssh_forwarding._reload_ssh_keys([resource], interactive=False)
+            _ssh_forwarding._SshSidecar(mock.Mock()).reconcile(
+                [resource], interactive=False
+            )
         load_mock.assert_called_once_with(
+            mock.ANY,
             resource,
             resource.credential_directory / "id_ed25519",
             "",
@@ -451,7 +454,7 @@ class SshForwardingTests(TestCase):
         )
 
     @staticmethod
-    def test_reload_ssh_keys_prompts_only_after_empty_passphrase_load_fails() -> None:
+    def test_reconcile_prompts_only_after_empty_passphrase_load_fails() -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         key = Path("/test-tmp/.ssh/id_ed25519")
         with (
@@ -477,7 +480,9 @@ class SshForwardingTests(TestCase):
                 _ssh_forwarding, "_load_ssh_key_interactively"
             ) as prompt_mock,
         ):
-            _ssh_forwarding._reload_ssh_keys([resource], interactive=True)
+            _ssh_forwarding._SshSidecar(mock.Mock()).reconcile(
+                [resource], interactive=True
+            )
 
         prompt_mock.assert_called_once_with(
             resource,
@@ -485,7 +490,7 @@ class SshForwardingTests(TestCase):
             PurePosixPath("/test-tmp/.ssh/id_ed25519"),
         )
 
-    def test_reload_ssh_keys_skips_unavailable_protected_key_noninteractively(
+    def test_reconcile_skips_unavailable_protected_key_noninteractively(
         self,
     ) -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
@@ -514,12 +519,14 @@ class SshForwardingTests(TestCase):
             ) as prompt_mock,
             self.assertLogs("aicage", "WARNING") as logs,
         ):
-            _ssh_forwarding._reload_ssh_keys([resource], interactive=False)
+            _ssh_forwarding._SshSidecar(mock.Mock()).reconcile(
+                [resource], interactive=False
+            )
 
         prompt_mock.assert_not_called()
         self.assertIn("continuing without it", logs.output[0])
 
-    def test_reload_ssh_keys_skips_cancelled_protected_key(self) -> None:
+    def test_reconcile_skips_cancelled_protected_key(self) -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         key = Path("/test-tmp/.ssh/id_ed25519")
         with (
@@ -548,12 +555,14 @@ class SshForwardingTests(TestCase):
             ),
             self.assertLogs("aicage", "WARNING") as logs,
         ):
-            _ssh_forwarding._reload_ssh_keys([resource], interactive=True)
+            _ssh_forwarding._SshSidecar(mock.Mock()).reconcile(
+                [resource], interactive=True
+            )
 
         self.assertIn("continuing without it", logs.output[0])
 
     @staticmethod
-    def test_reload_ssh_keys_removes_stale_and_keeps_loaded_identities() -> None:
+    def test_reconcile_removes_stale_and_keeps_loaded_identities() -> None:
         resource = _resources([_CredentialProtocol.SSH])[0]
         key = Path("/test-tmp/.ssh/id_ed25519")
         current_identity = "ssh-ed25519 AAAA current"
@@ -581,14 +590,18 @@ class SshForwardingTests(TestCase):
             mock.patch.object(_ssh_forwarding, "_remove_ssh_identity") as remove_mock,
             mock.patch.object(_ssh_forwarding, "_load_ssh_key") as load_mock,
         ):
-            _ssh_forwarding._reload_ssh_keys([resource], interactive=False)
+            _ssh_forwarding._SshSidecar(mock.Mock()).reconcile(
+                [resource], interactive=False
+            )
 
-        remove_mock.assert_called_once_with(resource, stale_identity)
+        remove_mock.assert_called_once_with(mock.ANY, resource, stale_identity)
         load_mock.assert_not_called()
 
-    def test_reload_ssh_keys_skips_missing_and_rejects_external_resources(self) -> None:
+    def test_reconcile_skips_missing_and_rejects_external_resources(self) -> None:
         resource = _resources([_CredentialProtocol.GPG])[0]
-        _ssh_forwarding._reload_ssh_keys([resource], interactive=False)
+        _ssh_forwarding._SshSidecar(mock.Mock()).reconcile(
+            [resource], interactive=False
+        )
 
         ssh_resource = _resources([_CredentialProtocol.SSH])[0]
         with (
@@ -600,7 +613,9 @@ class SshForwardingTests(TestCase):
             mock.patch.object(_ssh_forwarding, "HOST_SSH_DIR", Path("/test-tmp/.ssh")),
             self.assertRaisesRegex(RuntimeError, "outside"),
         ):
-            _ssh_forwarding._reload_ssh_keys([ssh_resource], interactive=False)
+            _ssh_forwarding._SshSidecar(mock.Mock()).reconcile(
+                [ssh_resource], interactive=False
+            )
 
     def test_ssh_key_fingerprint_interprets_command_results(self) -> None:
         key = Path("/test-tmp/id_ed25519")
