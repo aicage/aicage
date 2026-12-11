@@ -28,7 +28,7 @@ _COSIGN_IMAGE_NAME: str = "ghcr.io/sigstore/cosign/cosign"
 # ghcr.io/sigstore/cosign/cosign:latest
 # at the time of a release
 _COSIGN_IMAGE_DIGEST: str = (
-    "sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769"
+    "sha256:c0a27beac000421ab241a3e6e5a26e2abf4a1b33b984303f32712903a120b9d5"
 )
 COSIGN_IMAGE_REF: str = f"{_COSIGN_IMAGE_NAME}@{_COSIGN_IMAGE_DIGEST}"
 COSIGN_OIDC_ISSUER: str = "https://token.actions.githubusercontent.com"
