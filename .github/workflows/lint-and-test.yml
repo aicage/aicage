@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
 
       - name: Ensure workflow actions use immutable refs
-        uses: joshjohanning/ensure-immutable-actions@a3c9e17c30b3d5d1a5eb39776c9789810615d738  # v2.7.4
+        uses: joshjohanning/ensure-immutable-actions@c062eeb457bec5aa10afee44cd353290684c33fd  # v2.7.5
         with:
           exclude-workflows: 'release.yml'
           include-first-party: 'true'
@@ -76,7 +76,7 @@ jobs:
 
       - name: Set up Skrog Docker WSL
         if: matrix.runner == 'windows-latest'
-        uses: gh-workflow/setup-docker-wsl@f77c2540f2dbbadfb9d90180f5d8e0d082a22513  # v1.0.18
+        uses: gh-workflow/setup-docker-wsl@464ca8b2ec5f6a32ef6e0032f4b48ab3e625af2d  # v1.0.19
         with:
           verify-docker-in-containers: "true"
 
