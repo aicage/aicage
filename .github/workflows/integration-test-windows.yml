@@ -82,7 +82,7 @@ jobs:
           python -m pip install -r requirements-dev.txt
 
       - name: Set up Skrog Docker WSL
-        uses: gh-workflow/setup-docker-wsl@0e4494cf7920ef10a540fc39a9f0bd6dc199e43e  # v1.0.11
+        uses: gh-workflow/setup-docker-wsl@f77c2540f2dbbadfb9d90180f5d8e0d082a22513  # v1.0.18
         with:
           verify-docker-in-containers: "true"
 
