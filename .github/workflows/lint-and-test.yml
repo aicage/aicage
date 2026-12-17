@@ -76,7 +76,7 @@ jobs:
 
       - name: Set up Skrog Docker WSL
         if: matrix.runner == 'windows-latest'
-        uses: gh-workflow/setup-docker-wsl@0e4494cf7920ef10a540fc39a9f0bd6dc199e43e  # v1.0.11
+        uses: gh-workflow/setup-docker-wsl@5ba35c7b963e2eeb99b7c92aaac2a214b84bec98  # v1.0.16
         with:
           verify-docker-in-containers: "true"
 
