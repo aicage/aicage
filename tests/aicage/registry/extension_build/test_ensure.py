@@ -174,6 +174,7 @@ class EnsureExtendedImageTests(TestCase):
         }
         return RunConfig(
             project_path=Path("/test-tmp/project"),
+            working_directory=Path("/test-tmp/project"),
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),

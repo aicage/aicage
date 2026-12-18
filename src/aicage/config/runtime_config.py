@@ -42,10 +42,11 @@ class _ConfigScopeContext:
 def load_run_config(
     agent: str,
     interaction: RuntimeInteraction,
-    parsed: ParsedArgs | None = None,
+    parsed: ParsedArgs,
 ) -> RunConfig | None:
     store = SettingsStore()
-    project_path = Path.cwd().resolve()
+    working_directory = Path.cwd().resolve()
+    project_path = Path(parsed.path).resolve()
     bases = load_bases()
     agents = load_agents(bases)
     _require_known_agent(agent, agents)
@@ -87,7 +88,7 @@ def load_run_config(
     context.project_cfg = load_effective_project_config(
         store, project_path, draft.project_cfg
     )
-    if parsed is not None and parsed.menu == "none":
+    if parsed.menu == "none":
         draft.apply_cli_extensions(
             context.project_cfg.agents.setdefault(agent, AgentConfig())
         )
@@ -97,12 +98,13 @@ def load_run_config(
 
         apply_no_menu_cli_mount_preferences(draft, context)
         apply_no_menu_mount_defaults(context, agent)
-    mounts, env = resolve_docker_args(context, agent, parsed)
-    if parsed is None or parsed.menu != "none":
+    mounts, env = resolve_docker_args(context, agent, parsed, working_directory)
+    if parsed.menu != "none":
         store.save_project(project_path, draft.project_cfg)
 
     return RunConfig(
         project_path=project_path,
+        working_directory=working_directory,
         agent=agent,
         context=context,
         selection=result.selection,
@@ -119,7 +121,7 @@ def configure_inherited_config(
     parsed: ParsedArgs | None = None,
 ) -> None:
     store = SettingsStore()
-    directory_path = Path.cwd().resolve()
+    directory_path = Path(parsed.path).resolve() if parsed else Path.cwd().resolve()
     bases = load_bases()
     agents = load_agents(bases)
     _require_known_agent(agent, agents)

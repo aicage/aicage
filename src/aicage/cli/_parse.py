@@ -1,4 +1,5 @@
 import argparse
+import os
 import sys
 from collections.abc import Sequence
 
@@ -20,6 +21,8 @@ _MENU_OPTION = "--menu"
 _DOCKER_OPTION = "--docker"
 _ACP_WSL_OPTION = "--acp-wsl"
 _BASE_OPTION = "--base"
+_PATH_OPTION = "--path"
+_PATH_ENV: str = "AICAGE_PATH"
 _SHARE_OPTION = "--share"
 _EXTENSION_OPTION = "--extension"
 _GIT_OPTION = "--git"
@@ -34,6 +37,7 @@ _OPTIONS_WITH_VALUES: set[str] = {
     _MENU_OPTION,
     _DOCKER_OPTION,
     _BASE_OPTION,
+    _PATH_OPTION,
     _SHARE_OPTION,
     _EXTENSION_OPTION,
     _GIT_OPTION,
@@ -73,6 +77,10 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
     parser.add_argument(
         _BASE_OPTION,
         help="Select the agent base image.",
+    )
+    parser.add_argument(
+        _PATH_OPTION,
+        help="Select the directory for Aicage's project and configuration context.",
     )
     parser.add_argument(
         _SHARE_OPTION,
@@ -128,6 +136,7 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
 
     option_argv, agent_argv = _split_before_agent_args(pre_argv, post_argv)
     opts, remaining = parser.parse_known_args(option_argv)
+    opts.path = opts.path or os.environ.get(_PATH_ENV) or os.getcwd()
     opts.docker = _toggle_value(opts.docker)
     opts.git = _toggle_value(opts.git)
     opts.ssh = _toggle_value(opts.ssh)
@@ -146,10 +155,10 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
             "  aicage <agent>\n"
             "  aicage [--menu <mode>] [--dry-run] [--docker [on|off]] [--acp-wsl] [--base <id>] "
             "[--git [on|off]] [--ssh [on|off]] [--gpg [on|off]] "
-            "[--share <path>]... [--extension <id>]... <agent> [<agent-args>]\n"
+            "[--share <path>]... [--extension <id>]... [--path <path>] <agent> [<agent-args>]\n"
             "  aicage [--menu <mode>] [--dry-run] [--docker [on|off]] [--acp-wsl] [--base <id>] "
             "[--git [on|off]] [--ssh [on|off]] [--gpg [on|off]] "
-            "[--share <path>]... [--extension <id>]... <docker-args> -- <agent>"
+            "[--share <path>]... [--extension <id>]... [--path <path>] <docker-args> -- <agent>"
             " [<agent-args>]\n"
             "  aicage --config\n"
             "  aicage --config info\n"
@@ -167,6 +176,7 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
             "  --docker [on|off]    Enable or disable the Docker socket; --docker means on.\n"
             "  --acp-wsl            Translate ACP paths between Windows and WSL.\n"
             "  --base <id>          Select the agent base image.\n"
+            "  --path <path>        Select the project and configuration context directory.\n"
             "  --git [on|off]       Enable or disable Git configuration and repository mounts (default: on).\n"
             "  --ssh [on|off]       Enable or disable SSH credential forwarding; --ssh means on.\n"
             "  --gpg [on|off]       Enable or disable GnuPG credential forwarding; --gpg means on.\n"
@@ -212,13 +222,14 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
         agent_args,
         opts.docker,
         opts.share,
-        opts.menu,
+        menu=opts.menu,
         extensions=opts.extension,
         git=opts.git,
         ssh=opts.ssh,
         gpg=opts.gpg,
         base=opts.base,
         acp_wsl=opts.acp_wsl,
+        path=opts.path,
     )
 
 

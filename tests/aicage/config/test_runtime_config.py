@@ -27,6 +27,26 @@ from aicage.runtime.run_args import BindMountSpec, EnvVar
 
 
 class RuntimeConfigTests(TestCase):
+    def test_configure_inherited_config_uses_selected_path(self) -> None:
+        path = Path("/test-tmp/selected").resolve()
+        parsed = ParsedArgs(False, "", "codex", [], False, [], path=str(path))
+        interaction = mock.Mock()
+        with (
+            mock.patch("aicage.config.runtime_config.SettingsStore"),
+            mock.patch(
+                "aicage.config.runtime_config.load_bases",
+                return_value=self._get_bases(),
+            ),
+            mock.patch(
+                "aicage.config.runtime_config.load_agents",
+                return_value=self._get_agents(),
+            ),
+            mock.patch("aicage.config.runtime_config.load_extensions", return_value={}),
+            mock.patch("aicage.config.runtime_config._configure_scope") as configure,
+        ):
+            configure_inherited_config(ConfigScope.TREE, "codex", interaction, parsed)
+        self.assertEqual(path, configure.call_args.args[0].directory_path)
+
     def test_save_scope_config_saves_to_selected_scope(self) -> None:
         directory = Path("/workspace/project")
         config = ProjectConfig(path=str(directory))
@@ -192,7 +212,13 @@ class RuntimeConfigTests(TestCase):
                         return_value=self._get_agents(),
                     ),
                 ):
-                    run_config = load_run_config("codex", interaction)
+                    run_config = load_run_config(
+                        "codex",
+                        interaction,
+                        ParsedArgs(
+                            False, "", "codex", [], None, [], path=str(project_path)
+                        ),
+                    )
 
                 saved_config = store.load_project(project_path)
                 self.assertFalse(saved_config.agents["codex"].mounts.gitconfig)
@@ -244,6 +270,7 @@ class RuntimeConfigTests(TestCase):
             shares=[],
             menu="none",
             scope=ConfigScope.GLOBAL,
+            path=".",
         )
 
         def configure_run(
@@ -316,7 +343,11 @@ class RuntimeConfigTests(TestCase):
             ),
             mock.patch("aicage.config.runtime_config.load_extensions", return_value={}),
         ):
-            run_config = load_run_config("codex", interaction)
+            run_config = load_run_config(
+                "codex",
+                interaction,
+                ParsedArgs(False, "", "codex", [], None, [], path=str(project_path)),
+            )
 
         self.assertIsNone(run_config)
         self.assertEqual(2, interaction.configure_run.call_count)
@@ -374,7 +405,13 @@ class RuntimeConfigTests(TestCase):
                     return_value=self._get_agents(),
                 ),
             ):
-                run_config = load_run_config("codex", self._interaction())
+                run_config = load_run_config(
+                    "codex",
+                    self._interaction(),
+                    ParsedArgs(
+                        False, "", "codex", [], None, [], path=str(project_path)
+                    ),
+                )
 
         self.assertIsInstance(run_config, RunConfig)
         assert run_config is not None
@@ -415,6 +452,7 @@ class RuntimeConfigTests(TestCase):
                 menu="none",
                 git=False,
                 extensions=["cli"],
+                path=str(project_path),
             )
             with (
                 mock.patch(
@@ -506,7 +544,13 @@ class RuntimeConfigTests(TestCase):
                     return_value=self._get_agents(),
                 ),
             ):
-                run_config = load_run_config("codex", self._interaction())
+                run_config = load_run_config(
+                    "codex",
+                    self._interaction(),
+                    ParsedArgs(
+                        False, "", "codex", [], None, [], path=str(project_path)
+                    ),
+                )
 
         assert run_config is not None
         self.assertEqual("ubuntu", run_config.selection.base)
@@ -580,6 +624,9 @@ class RuntimeConfigTests(TestCase):
                 load_run_config(
                     "codex",
                     self._interaction(side_effect=interaction_side_effect),
+                    ParsedArgs(
+                        False, "", "codex", [], None, [], path=str(project_path)
+                    ),
                 )
 
             updated_cfg = store.load_project(project_path)
@@ -622,6 +669,7 @@ class RuntimeConfigTests(TestCase):
                     docker_socket=False,
                     shares=["data", "logs:ro"],
                     menu="none",
+                    path=".",
                 )
                 with (
                     mock.patch(
@@ -698,6 +746,7 @@ class RuntimeConfigTests(TestCase):
                     docker_socket=False,
                     shares=["shared", "new"],
                     menu="none",
+                    path=str(project_path),
                 )
                 with (
                     mock.patch(
@@ -779,6 +828,7 @@ class RuntimeConfigTests(TestCase):
                 agent_args=[],
                 docker_socket=True,
                 shares=["logs"],
+                path=".",
             )
 
             def interaction_side_effect(
@@ -849,6 +899,7 @@ class RuntimeConfigTests(TestCase):
                 docker_socket=False,
                 shares=[],
                 menu="none",
+                path=".",
             )
             call_order: list[str] = []
 
@@ -909,6 +960,7 @@ class RuntimeConfigTests(TestCase):
                 docker_socket=False,
                 shares=[],
                 menu="ui",
+                path=".",
             )
             interaction = self._interaction()
             with (
@@ -935,8 +987,7 @@ class RuntimeConfigTests(TestCase):
 
         self.assertEqual(
             (
-                "Unknown agent 'config'. Use '--config' for config commands. "
-                "Available agents: codex."
+                "Unknown agent 'config'. Use '--config' for config commands. Available agents: codex."
             ),
             str(raised.exception),
         )

@@ -35,6 +35,7 @@ def _build_run_config(project_path: Path, image_ref: str) -> RunConfig:
     bases, agents = _build_agents_and_bases()
     return RunConfig(
         project_path=project_path,
+        working_directory=project_path,
         agent="codex",
         context=ConfigContext(
             store=mock.Mock(),
@@ -107,7 +108,7 @@ class EntrypointTests(TestCase):
         with (
             mock.patch(
                 "aicage.cli.entrypoint.parse_cli",
-                return_value=ConfigInfoArgs(scope=ConfigScope.PROJECT),
+                return_value=ConfigInfoArgs(scope=ConfigScope.PROJECT, path="."),
             ),
             mock.patch("aicage.cli.entrypoint.info_config") as info_mock,
             mock.patch("aicage.cli.entrypoint.load_run_config") as load_mock,
@@ -121,14 +122,14 @@ class EntrypointTests(TestCase):
         self.assertEqual(0, exit_code)
         create_interaction_mock.assert_not_called()
         update_mock.assert_not_called()
-        info_mock.assert_called_once_with(ConfigScope.PROJECT)
+        info_mock.assert_called_once_with(ConfigScope.PROJECT, ".")
         load_mock.assert_not_called()
 
     def test_main_config_info_global(self) -> None:
         with (
             mock.patch(
                 "aicage.cli.entrypoint.parse_cli",
-                return_value=ConfigInfoArgs(scope=ConfigScope.GLOBAL),
+                return_value=ConfigInfoArgs(scope=ConfigScope.GLOBAL, path="."),
             ),
             mock.patch("aicage.cli.entrypoint.info_config") as info_mock,
             mock.patch("aicage.cli.entrypoint.maybe_prompt_update") as update_mock,
@@ -139,7 +140,7 @@ class EntrypointTests(TestCase):
             exit_code = main([])
 
         self.assertEqual(0, exit_code)
-        info_mock.assert_called_once_with(ConfigScope.GLOBAL)
+        info_mock.assert_called_once_with(ConfigScope.GLOBAL, ".")
         update_mock.assert_not_called()
         interaction_mock.assert_not_called()
 
@@ -150,7 +151,9 @@ class EntrypointTests(TestCase):
         with (
             mock.patch(
                 "aicage.cli.entrypoint.parse_cli",
-                return_value=ParsedArgs(False, "", "codex", [], False, [], "ui"),
+                return_value=ParsedArgs(
+                    False, "", "codex", [], False, [], menu="ui", path="."
+                ),
             ),
             mock.patch("aicage.cli.entrypoint.maybe_prompt_update", return_value=False),
             mock.patch(
@@ -198,7 +201,9 @@ class EntrypointTests(TestCase):
         with (
             mock.patch(
                 "aicage.cli.entrypoint.parse_cli",
-                return_value=ParsedArgs(False, "", "codex", [], False, [], "ui"),
+                return_value=ParsedArgs(
+                    False, "", "codex", [], False, [], menu="ui", path="."
+                ),
             ),
             mock.patch("aicage.cli.entrypoint.maybe_prompt_update", return_value=False),
             mock.patch(
@@ -238,7 +243,7 @@ class EntrypointTests(TestCase):
         with (
             mock.patch(
                 "aicage.cli.entrypoint.parse_cli",
-                return_value=ConfigRemoveArgs("codex", ConfigScope.PROJECT),
+                return_value=ConfigRemoveArgs("codex", ConfigScope.PROJECT, path="."),
             ),
             mock.patch("aicage.cli.entrypoint.remove_agent_config") as remove_mock,
             mock.patch("aicage.cli.entrypoint.load_run_config") as load_mock,
@@ -252,7 +257,7 @@ class EntrypointTests(TestCase):
         self.assertEqual(0, exit_code)
         create_interaction_mock.assert_not_called()
         update_mock.assert_not_called()
-        remove_mock.assert_called_once_with("codex", ConfigScope.PROJECT)
+        remove_mock.assert_called_once_with("codex", ConfigScope.PROJECT, ".")
         load_mock.assert_not_called()
 
     def test_main_config_global_passes_parsed_values_without_running_image_setup(
@@ -265,8 +270,9 @@ class EntrypointTests(TestCase):
             [],
             False,
             [],
-            "none",
+            menu="none",
             scope=ConfigScope.GLOBAL,
+            path=".",
         )
         interaction = mock.Mock()
         with (
@@ -304,7 +310,14 @@ class EntrypointTests(TestCase):
                 mock.patch(
                     "aicage.cli.entrypoint.parse_cli",
                     return_value=ParsedArgs(
-                        False, "--cli", "codex", ["--flag"], False, [], "ui"
+                        False,
+                        "--cli",
+                        "codex",
+                        ["--flag"],
+                        False,
+                        [],
+                        menu="ui",
+                        path=".",
                     ),
                 ),
                 mock.patch(
@@ -347,7 +360,14 @@ class EntrypointTests(TestCase):
                 mock.patch(
                     "aicage.cli.entrypoint.parse_cli",
                     return_value=ParsedArgs(
-                        False, "--cli", "codex", ["--flag"], False, [], "ui"
+                        False,
+                        "--cli",
+                        "codex",
+                        ["--flag"],
+                        False,
+                        [],
+                        menu="ui",
+                        path=".",
                     ),
                 ),
                 mock.patch(
@@ -378,7 +398,7 @@ class EntrypointTests(TestCase):
             mock.patch(
                 "aicage.cli.entrypoint.parse_cli",
                 return_value=ParsedArgs(
-                    False, "--cli", "codex", ["--flag"], False, [], "ui"
+                    False, "--cli", "codex", ["--flag"], False, [], menu="ui", path="."
                 ),
             ),
             mock.patch("aicage.cli.entrypoint.get_logger", return_value=logger),
@@ -410,7 +430,7 @@ class EntrypointTests(TestCase):
             mock.patch(
                 "aicage.cli.entrypoint.parse_cli",
                 return_value=ParsedArgs(
-                    False, "--cli", "codex", ["--flag"], False, [], "ui"
+                    False, "--cli", "codex", ["--flag"], False, [], menu="ui", path="."
                 ),
             ),
             mock.patch("aicage.cli.entrypoint.get_logger", return_value=logger),

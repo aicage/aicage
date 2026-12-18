@@ -28,4 +28,4 @@ class ProjectResolverTests(TestCase):
 
 
 def _build_parsed() -> ParsedArgs:
-    return ParsedArgs(False, "", "codex", [], False, [])
+    return ParsedArgs(False, "", "codex", [], False, [], path=".")

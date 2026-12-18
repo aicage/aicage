@@ -23,6 +23,7 @@ class RunPlanTests(TestCase):
         project_path = Path("/test-tmp/project")
         config = RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),
@@ -41,7 +42,7 @@ class RunPlanTests(TestCase):
             mounts=[],
             env=[],
         )
-        parsed = ParsedArgs(False, "--cli", "codex", ["--flag"], False, [])
+        parsed = ParsedArgs(False, "--cli", "codex", ["--flag"], False, [], path=".")
         with (
             mock.patch.dict(os.environ, {}, clear=True),
             mock.patch(
@@ -58,6 +59,7 @@ class RunPlanTests(TestCase):
         mount = mock.Mock()
         config = RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),
@@ -76,7 +78,7 @@ class RunPlanTests(TestCase):
             mounts=[mount],
             env=[],
         )
-        parsed = ParsedArgs(False, "", "codex", [], False, [])
+        parsed = ParsedArgs(False, "", "codex", [], False, [], path=".")
         with (
             mock.patch.dict(os.environ, {}, clear=True),
             mock.patch(
@@ -93,6 +95,7 @@ class RunPlanTests(TestCase):
         env = [EnvVar(name="EXTRA", value="1")]
         config = RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),
@@ -111,7 +114,7 @@ class RunPlanTests(TestCase):
             mounts=[mount],
             env=env,
         )
-        parsed = ParsedArgs(False, "", "codex", [], False, [])
+        parsed = ParsedArgs(False, "", "codex", [], False, [], path=".")
         with (
             mock.patch.dict(os.environ, {}, clear=True),
             mock.patch(
@@ -127,6 +130,7 @@ class RunPlanTests(TestCase):
         project_path = Path("/test-tmp/project")
         config = RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),
@@ -145,7 +149,7 @@ class RunPlanTests(TestCase):
             mounts=[],
             env=[EnvVar(name="EXTRA", value="1")],
         )
-        parsed = ParsedArgs(False, "", "codex", [], False, [])
+        parsed = ParsedArgs(False, "", "codex", [], False, [], path=".")
         with (
             mock.patch(
                 "aicage._proxy.os.environ",
@@ -174,6 +178,7 @@ class RunPlanTests(TestCase):
         project_path = Path("/test-tmp/project")
         config = RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),
@@ -192,7 +197,7 @@ class RunPlanTests(TestCase):
             mounts=[],
             env=[],
         )
-        parsed = ParsedArgs(False, "", "codex", [], False, [])
+        parsed = ParsedArgs(False, "", "codex", [], False, [], path=".")
         with (
             mock.patch.dict(os.environ, {}, clear=True),
             mock.patch(
@@ -212,7 +217,7 @@ class RunPlanTests(TestCase):
             value="/run/credential-agent/ssh-agent.sock",
         )
         config = self._run_config(ssh_enabled=True)
-        parsed = ParsedArgs(False, "", "codex", [], False, [])
+        parsed = ParsedArgs(False, "", "codex", [], False, [], path=".")
         with (
             mock.patch(
                 "aicage.runtime.run_plan._build_run_args", return_value=run_args
@@ -234,7 +239,7 @@ class RunPlanTests(TestCase):
     ) -> None:
         run_args = DockerRunArgs("image", "", [])
         config = self._run_config(ssh_enabled=False)
-        parsed = ParsedArgs(False, "", "codex", [], False, [])
+        parsed = ParsedArgs(False, "", "codex", [], False, [], path=".")
         with (
             mock.patch(
                 "aicage.runtime.run_plan._build_run_args", return_value=run_args
@@ -264,6 +269,7 @@ class RunPlanTests(TestCase):
         project_path = Path("/test-tmp/project")
         return RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),

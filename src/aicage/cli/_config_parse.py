@@ -82,9 +82,9 @@ def parse_config_command(
         raise CliError("No additional arguments are allowed with --config.")
     if config_action == _ConfigAction.REMOVE:
         remove_agent, remove_scope = _remove_config_target(config_tokens[1:])
-        return ConfigRemoveArgs(remove_agent, remove_scope)
+        return ConfigRemoveArgs(remove_agent, remove_scope, opts.path)
     if config_action == _ConfigAction.INFO:
-        return ConfigInfoArgs(_info_config_scope(config_tokens[1:]))
+        return ConfigInfoArgs(_info_config_scope(config_tokens[1:]), opts.path)
     values = config_tokens[1:]
     if len(values) != 1:
         raise CliError(f"An agent is required with '--config {config_action}'.")
@@ -120,12 +120,13 @@ def _config_update_args(
         [],
         opts.docker,
         opts.share,
-        opts.menu,
+        menu=opts.menu,
         extensions=opts.extension,
         git=opts.git,
         ssh=opts.ssh,
         gpg=opts.gpg,
         base=opts.base,
+        path=opts.path,
         scope=scope,
     )
 

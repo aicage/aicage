@@ -20,26 +20,27 @@ from ..resolvers import (
     shares,
 )
 from ._mounts import map_mount_requests
-from .resolver_types import ResolvedArgs, _Resolver
+from .resolver_types import MountRequest, ResolvedArgs, _Resolver
 
 
 def resolve_docker_args(
     context: ConfigContext,
     agent: str,
     parsed: ParsedArgs | None,
+    working_directory: Path,
 ) -> tuple[list[BindMountSpec], list[EnvVar]]:
     context.project_cfg.agents.setdefault(agent, AgentConfig())
-    project_path = Path(context.project_cfg.path).resolve()
     resolved = [
         _resolve_provider(provider, context, agent, parsed)
         for provider in _resolver_sequence()
     ]
     mount_requests = list(chain.from_iterable(item.mounts for item in resolved))
+    mount_requests.append(MountRequest(host_path=working_directory))
     env = list(chain.from_iterable(item.env for item in resolved))
     host_home = Path.home().resolve()
     mounts = map_mount_requests(mount_requests)
     _validate_home_mount_safety(mounts, host_home)
-    workspace_path = container_project_path(project_path)
+    workspace_path = container_project_path(working_directory)
     env.append(EnvVar(name=_AICAGE_WORKSPACE, value=workspace_path.as_posix()))
     return mounts, env
 

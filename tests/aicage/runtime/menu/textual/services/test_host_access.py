@@ -241,7 +241,7 @@ class HostAccessTests(TestCase):
     def test_apply_host_access_clears_disabled_docker_socket(self) -> None:
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
-            ParsedArgs(False, "", "codex", [], False, []),
+            ParsedArgs(False, "", "codex", [], False, [], path="."),
         )
         draft.agent_cfg.mounts.docker = True
 
@@ -257,7 +257,7 @@ class HostAccessTests(TestCase):
     def test_apply_host_access_persists_values(self) -> None:
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
-            ParsedArgs(False, "", "codex", [], False, []),
+            ParsedArgs(False, "", "codex", [], False, [], path="."),
         )
 
         host_access._apply_host_access(

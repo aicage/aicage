@@ -33,4 +33,4 @@ def _context() -> ConfigContext:
 
 
 def _parsed(acp_wsl: bool = False) -> ParsedArgs:
-    return ParsedArgs(False, "", "codex", [], False, [], acp_wsl=acp_wsl)
+    return ParsedArgs(False, "", "codex", [], False, [], acp_wsl=acp_wsl, path=".")

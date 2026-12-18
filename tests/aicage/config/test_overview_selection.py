@@ -20,7 +20,7 @@ class OverviewSelectionTests(TestCase):
             Path("/repo"),
             "codex",
             ProjectConfig(path="/repo", agents={"codex": AgentConfig(base="ubuntu")}),
-            ParsedArgs(False, "", "codex", [], False, []),
+            ParsedArgs(False, "", "codex", [], False, [], path="."),
         )
         context = ConfigContext(
             store=mock.Mock(),
@@ -74,7 +74,7 @@ class OverviewSelectionTests(TestCase):
                     )
                 },
             ),
-            ParsedArgs(False, "", "codex", [], False, []),
+            ParsedArgs(False, "", "codex", [], False, [], path="."),
         )
         context = ConfigContext(
             store=mock.Mock(),

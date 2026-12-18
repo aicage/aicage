@@ -36,6 +36,7 @@ class ParsedArgs:
     agent_args: list[str]
     docker_socket: bool | None
     shares: list[str]
+    path: str
     menu: MenuMode = "ui"
     extensions: list[str] = field(default_factory=list)
     git: bool | None = None
@@ -48,12 +49,14 @@ class ParsedArgs:
 @dataclass
 class ConfigInfoArgs:
     scope: ConfigScope
+    path: str
 
 
 @dataclass
 class ConfigRemoveArgs:
     agent: str
     scope: ConfigScope
+    path: str
 
 
 @dataclass

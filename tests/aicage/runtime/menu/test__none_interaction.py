@@ -39,6 +39,7 @@ class ConfigureRunTests(TestCase):
                 ["logs"],
                 menu="none",
                 extensions=["extra"],
+                path=".",
             ),
         )
         selection = mock.Mock()
@@ -86,6 +87,7 @@ class ConfigureRunTests(TestCase):
                 menu="none",
                 extensions=["gcloud"],
                 scope=ConfigScope.GLOBAL,
+                path=".",
             ),
         )
         selection = mock.Mock()
@@ -113,14 +115,7 @@ class ConfigureRunTests(TestCase):
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
             ParsedArgs(
-                False,
-                "",
-                "codex",
-                [],
-                False,
-                [],
-                menu="none",
-                git=True,
+                False, "", "codex", [], False, [], menu="none", git=True, path="."
             ),
         )
         selection = mock.Mock()
@@ -145,7 +140,7 @@ class ConfigureRunTests(TestCase):
         )
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
-            ParsedArgs(False, "", "codex", [], False, [], menu="none"),
+            ParsedArgs(False, "", "codex", [], False, [], menu="none", path="."),
         )
         selection = mock.Mock()
         selection.base = "ubuntu"
@@ -174,7 +169,9 @@ class ConfigureRunTests(TestCase):
         )
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
-            ParsedArgs(False, "", "codex", [], False, [], menu="none", git=False),
+            ParsedArgs(
+                False, "", "codex", [], False, [], menu="none", git=False, path="."
+            ),
         )
         selection = mock.Mock()
         selection.base = "ubuntu"
@@ -206,6 +203,7 @@ class ConfigureRunTests(TestCase):
                 menu="none",
                 ssh=True,
                 gpg=False,
+                path=".",
             ),
         )
         selection = mock.Mock()

@@ -13,7 +13,7 @@ class BaseSupportTests(TestCase):
     def test_base_metadata_for_draft_returns_available_bases(self) -> None:
         draft = _build_draft(
             agent_cfg=AgentConfig(base="ubuntu"),
-            parsed=ParsedArgs(False, "", "codex", [], False, []),
+            parsed=ParsedArgs(False, "", "codex", [], False, [], path="."),
         )
 
         options = base_support.base_metadata_for_draft(draft, _build_context())
@@ -23,7 +23,7 @@ class BaseSupportTests(TestCase):
     def test_ensure_base_default_sets_default_base(self) -> None:
         draft = _build_draft(
             agent_cfg=AgentConfig(),
-            parsed=ParsedArgs(False, "", "codex", [], False, []),
+            parsed=ParsedArgs(False, "", "codex", [], False, [], path="."),
         )
 
         base_support.ensure_base_default(draft, _build_context())
@@ -35,7 +35,7 @@ class BaseSupportTests(TestCase):
             project_path,
             "codex",
             ProjectConfig(path=str(project_path), agents={"codex": AgentConfig()}),
-            ParsedArgs(False, "", "codex", [], False, []),
+            ParsedArgs(False, "", "codex", [], False, [], path="."),
             ProjectConfig(
                 path=str(project_path),
                 agents={"codex": AgentConfig(base="alpine")},
