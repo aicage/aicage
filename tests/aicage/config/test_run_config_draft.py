@@ -8,6 +8,18 @@ from aicage.registry.image_selection.models import ImageSelection
 
 
 class RunConfigDraftTests(TestCase):
+    def test_create_run_config_draft_tracks_loaded_agent_config(self) -> None:
+        path = Path("/project")
+        for config, expected in (
+            (ProjectConfig(path=str(path)), False),
+            (ProjectConfig(path=str(path), agents={"codex": AgentConfig(image_ref="legacy")}), False),
+            (ProjectConfig(path=str(path), agents={"codex": AgentConfig(base="ubuntu")}), True),
+            (ProjectConfig(path=str(path), agents={"other": AgentConfig(base="ubuntu")}), False),
+        ):
+            with self.subTest(config=config):
+                draft = _create_run_config_draft(path, "codex", config, _build_parsed())
+                self.assertEqual(expected, draft.was_loaded)
+
     def test_create_run_config_draft_removes_inherited_extensions(self) -> None:
         path = Path("/test-tmp/project")
         project = ProjectConfig(

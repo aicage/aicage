@@ -440,9 +440,7 @@ class ConfigApp(
         }
 
     def _mark_new_config_auto_mounts_pending(self) -> None:
-        if not self._uses_host_access_screen() or self._draft.scope_config_exists.get(
-            self._draft.scope, True
-        ):
+        if not self._uses_host_access_screen() or self._draft.was_loaded:
             return
         self._draft.pending_git_mounts.update(
             key
