@@ -15,3 +15,4 @@ class RunConfig:
     project_docker_args: str
     mounts: list[BindMountSpec]
     env: list[EnvVar]
+    working_directory: Path

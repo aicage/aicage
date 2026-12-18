@@ -23,6 +23,7 @@ class RunPlanTests(TestCase):
         project_path = Path("/test-tmp/project")
         config = RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),
@@ -58,6 +59,7 @@ class RunPlanTests(TestCase):
         mount = mock.Mock()
         config = RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),
@@ -93,6 +95,7 @@ class RunPlanTests(TestCase):
         env = [EnvVar(name="EXTRA", value="1")]
         config = RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),
@@ -127,6 +130,7 @@ class RunPlanTests(TestCase):
         project_path = Path("/test-tmp/project")
         config = RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),
@@ -174,6 +178,7 @@ class RunPlanTests(TestCase):
         project_path = Path("/test-tmp/project")
         config = RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),
@@ -264,6 +269,7 @@ class RunPlanTests(TestCase):
         project_path = Path("/test-tmp/project")
         return RunConfig(
             project_path=project_path,
+            working_directory=project_path,
             agent="codex",
             context=ConfigContext(
                 store=mock.Mock(),

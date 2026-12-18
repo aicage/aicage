@@ -1,4 +1,5 @@
 import argparse
+import os
 import sys
 from collections.abc import Sequence
 
@@ -20,6 +21,8 @@ _MENU_OPTION = "--menu"
 _DOCKER_OPTION = "--docker"
 _ACP_WSL_OPTION = "--acp-wsl"
 _BASE_OPTION = "--base"
+_PROJECT_OPTION = "--project"
+_PROJECT_ENV: str = "AICAGE_PROJECT"
 _SHARE_OPTION = "--share"
 _EXTENSION_OPTION = "--extension"
 _GIT_OPTION = "--git"
@@ -34,6 +37,7 @@ _OPTIONS_WITH_VALUES: set[str] = {
     _MENU_OPTION,
     _DOCKER_OPTION,
     _BASE_OPTION,
+    _PROJECT_OPTION,
     _SHARE_OPTION,
     _EXTENSION_OPTION,
     _GIT_OPTION,
@@ -73,6 +77,10 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
     parser.add_argument(
         _BASE_OPTION,
         help="Select the agent base image.",
+    )
+    parser.add_argument(
+        _PROJECT_OPTION,
+        help="Select the project directory for configuration.",
     )
     parser.add_argument(
         _SHARE_OPTION,
@@ -146,10 +154,10 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
             "  aicage <agent>\n"
             "  aicage [--menu <mode>] [--dry-run] [--docker [on|off]] [--acp-wsl] [--base <id>] "
             "[--git [on|off]] [--ssh [on|off]] [--gpg [on|off]] "
-            "[--share <path>]... [--extension <id>]... <agent> [<agent-args>]\n"
+            "[--share <path>]... [--extension <id>]... [--project <path>] <agent> [<agent-args>]\n"
             "  aicage [--menu <mode>] [--dry-run] [--docker [on|off]] [--acp-wsl] [--base <id>] "
             "[--git [on|off]] [--ssh [on|off]] [--gpg [on|off]] "
-            "[--share <path>]... [--extension <id>]... <docker-args> -- <agent>"
+            "[--share <path>]... [--extension <id>]... [--project <path>] <docker-args> -- <agent>"
             " [<agent-args>]\n"
             "  aicage --config\n"
             "  aicage --config info\n"
@@ -167,6 +175,7 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
             "  --docker [on|off]    Enable or disable the Docker socket; --docker means on.\n"
             "  --acp-wsl            Translate ACP paths between Windows and WSL.\n"
             "  --base <id>          Select the agent base image.\n"
+            "  --project <path>     Select the project directory for configuration.\n"
             "  --git [on|off]       Enable or disable Git configuration and repository mounts (default: on).\n"
             "  --ssh [on|off]       Enable or disable SSH credential forwarding; --ssh means on.\n"
             "  --gpg [on|off]       Enable or disable GnuPG credential forwarding; --gpg means on.\n"
@@ -219,6 +228,7 @@ def parse_cli(argv: Sequence[str]) -> CliArgs:
         gpg=opts.gpg,
         base=opts.base,
         acp_wsl=opts.acp_wsl,
+        project=opts.project or os.environ.get(_PROJECT_ENV),
     )
 
 

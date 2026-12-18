@@ -43,6 +43,7 @@ class ParsedArgs:
     gpg: bool | None = None
     base: str | None = None
     acp_wsl: bool = False
+    project: str | None = None
 
 
 @dataclass

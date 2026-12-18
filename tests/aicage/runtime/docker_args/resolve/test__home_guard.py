@@ -95,6 +95,8 @@ class HomeGuardTests(TestCase):
                 agent_cfg.extension_mounts = {}
                 context.project_cfg.agents.setdefault.return_value = agent_cfg
                 context.extensions = {}
-                resolver.resolve_docker_args(context, "codex", None)
+                resolver.resolve_docker_args(
+                    context, "codex", None, Path.cwd().resolve()
+                )
 
         guard_mock.assert_called_once()

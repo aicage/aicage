@@ -29,6 +29,7 @@ def build_custom_run_config() -> RunConfig:
 def build_extended_run_config() -> RunConfig:
     return RunConfig(
         project_path=Path("/test-tmp/project"),
+        working_directory=Path("/test-tmp/project"),
         agent="codex",
         context=ConfigContext(
             store=mock.Mock(),
@@ -84,6 +85,7 @@ def _build_run_config(build_local: bool, local_definition_dir: Path) -> RunConfi
     )
     return RunConfig(
         project_path=Path("/test-tmp/project"),
+        working_directory=Path("/test-tmp/project"),
         agent="claude",
         context=ConfigContext(
             store=mock.Mock(),

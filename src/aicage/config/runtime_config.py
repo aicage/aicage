@@ -45,7 +45,12 @@ def load_run_config(
     parsed: ParsedArgs | None = None,
 ) -> RunConfig | None:
     store = SettingsStore()
-    project_path = Path.cwd().resolve()
+    working_directory = Path.cwd().resolve()
+    project_path = (
+        Path(parsed.project).resolve()
+        if parsed and parsed.project
+        else working_directory
+    )
     bases = load_bases()
     agents = load_agents(bases)
     _require_known_agent(agent, agents)
@@ -97,12 +102,13 @@ def load_run_config(
 
         apply_no_menu_cli_mount_preferences(draft, context)
         apply_no_menu_mount_defaults(context, agent)
-    mounts, env = resolve_docker_args(context, agent, parsed)
+    mounts, env = resolve_docker_args(context, agent, parsed, working_directory)
     if parsed is None or parsed.menu != "none":
         store.save_project(project_path, draft.project_cfg)
 
     return RunConfig(
         project_path=project_path,
+        working_directory=working_directory,
         agent=agent,
         context=context,
         selection=result.selection,

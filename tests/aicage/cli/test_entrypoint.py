@@ -35,6 +35,7 @@ def _build_run_config(project_path: Path, image_ref: str) -> RunConfig:
     bases, agents = _build_agents_and_bases()
     return RunConfig(
         project_path=project_path,
+        working_directory=project_path,
         agent="codex",
         context=ConfigContext(
             store=mock.Mock(),
