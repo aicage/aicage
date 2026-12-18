@@ -14,12 +14,6 @@ class RunConfigDraftTests(TestCase):
             (ProjectConfig(path=str(path)), False),
             (
                 ProjectConfig(
-                    path=str(path), agents={"codex": AgentConfig(image_ref="legacy")}
-                ),
-                False,
-            ),
-            (
-                ProjectConfig(
                     path=str(path), agents={"codex": AgentConfig(base="ubuntu")}
                 ),
                 True,

@@ -10,6 +10,26 @@ from aicage.config.project_config import AgentConfig, ProjectConfig, _AgentMount
 
 
 class ConfigStoreTests(TestCase):
+    def test_load_project_normalizes_empty_and_legacy_entries_without_writing(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            directory = Path(tmp_dir)
+            with mock.patch("aicage.config.config_store.PROJECTS_DIR", directory):
+                store = SettingsStore()
+                path = store.project_config_path(directory)
+                content = (
+                    "agents:\n  empty: {}\n  legacy:\n    image_ref: old\n"
+                    "  explicit:\n    mounts:\n      ssh: false\n"
+                    "  configured:\n    base: ubuntu\n    image_ref: old\n"
+                )
+                path.write_text(content, encoding="utf-8")
+                config = store.load_project(directory)
+                self.assertEqual({"explicit", "configured"}, set(config.agents))
+                self.assertIs(config.agents["explicit"].mounts.ssh, False)
+                self.assertEqual("ubuntu", config.agents["configured"].base)
+                self.assertEqual(content, path.read_text(encoding="utf-8"))
+
     def test_increase_indent_indents_list_items(self) -> None:
         content = yaml.dump({"extensions": ["java17"]}, Dumper=_IndentedSafeDumper)
 
@@ -167,9 +187,7 @@ agents:
 
                 config = store.load_project(project_path)
 
-        agent_cfg = config.agents["codex"]
-        self.assertIsNone(agent_cfg.mounts.docker)
-        self.assertEqual({}, agent_cfg.extension_mounts)
+        self.assertNotIn("codex", config.agents)
 
     def test_load_global_returns_empty_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -247,9 +265,7 @@ agents:
             ):
                 config = SettingsStore().load_global()
 
-        agent_cfg = config.agents["codex"]
-        self.assertIsNone(agent_cfg.mounts.docker)
-        self.assertEqual({}, agent_cfg.extension_mounts)
+        self.assertNotIn("codex", config.agents)
 
     def test_load_tree_returns_empty_config(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -293,6 +309,4 @@ agents:
                 )
                 config = store.load_tree(project_path)
 
-        agent_cfg = config.agents["codex"]
-        self.assertIsNone(agent_cfg.mounts.docker)
-        self.assertEqual({}, agent_cfg.extension_mounts)
+        self.assertNotIn("codex", config.agents)
