@@ -6,11 +6,14 @@ from aicage.config.extended_images import (
     extended_image_config_path,
     write_extended_image_config,
 )
-from aicage.config.image_refs import default_extended_image_ref, extended_image_name
+from aicage.config.image_refs import extended_image_name
 from aicage.config.project_config import AgentConfig
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.registry.errors import RegistryError
-from aicage.registry.image_selection.extensions.refs import agent_image_ref
+from aicage.registry.image_selection.extensions.refs import (
+    agent_image_ref,
+    resolve_image_ref,
+)
 from aicage.registry.image_selection.models import ImageSelection
 
 
@@ -28,16 +31,13 @@ def resolve_overview_selection(
         raise RegistryError(
             f"Base '{agent_cfg.base}' is not valid for agent '{draft.agent}'."
         )
+    image_ref = resolve_image_ref(
+        agent_metadata, draft.agent, agent_cfg.base, agent_cfg.extensions, context
+    )
     if agent_cfg.extensions:
-        _write_extended_image_ref(draft, context, agent_cfg)
-    else:
-        draft.agent_cfg.image_ref = agent_image_ref(
-            agent_metadata, draft.agent, agent_cfg.base, context
-        )
-
-    effective_agent_cfg = draft.effective_agent_cfg
+        _write_extended_image_ref(draft, agent_cfg, image_ref)
     return ImageSelection(
-        image_ref=effective_agent_cfg.image_ref or "",
+        image_ref=image_ref,
         base=agent_cfg.base,
         extensions=list(agent_cfg.extensions),
         agent_image_ref=agent_image_ref(
@@ -47,15 +47,8 @@ def resolve_overview_selection(
 
 
 def _write_extended_image_ref(
-    draft: RunConfigDraft, context: ConfigContext, agent_cfg: AgentConfig
+    draft: RunConfigDraft, agent_cfg: AgentConfig, image_ref: str
 ) -> None:
-    image_ref = default_extended_image_ref(
-        draft.agent,
-        agent_cfg.base or "",
-        agent_cfg.extensions,
-        context.extensions,
-    )
-    draft.agent_cfg.image_ref = image_ref
     write_extended_image_config(
         ExtendedImageConfig(
             name=extended_image_name(image_ref),

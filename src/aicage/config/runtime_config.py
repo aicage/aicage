@@ -218,9 +218,19 @@ def _scope_config_exists(
     agent: str,
 ) -> dict[ConfigScope, bool]:
     return {
-        ConfigScope.PROJECT: agent in store.load_project(directory_path).agents,
-        ConfigScope.GLOBAL: agent in store.load_global().agents,
-        ConfigScope.TREE: agent in store.load_tree(directory_path).agents,
+        ConfigScope.PROJECT: bool(
+            store.load_project(directory_path)
+            .agents.get(agent, AgentConfig())
+            .to_mapping()
+        ),
+        ConfigScope.GLOBAL: bool(
+            store.load_global().agents.get(agent, AgentConfig()).to_mapping()
+        ),
+        ConfigScope.TREE: bool(
+            store.load_tree(directory_path)
+            .agents.get(agent, AgentConfig())
+            .to_mapping()
+        ),
     }
 
 

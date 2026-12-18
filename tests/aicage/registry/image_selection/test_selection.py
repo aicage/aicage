@@ -124,7 +124,7 @@ class ImageSelectionTests(TestCase):
             select_agent_image("codex", context, mock.Mock())
         fresh_mock.assert_called_once()
 
-    def test_select_agent_image_uses_stored_image_ref(self) -> None:
+    def test_select_agent_image_ignores_stored_image_ref(self) -> None:
         context = build_context(
             mock.Mock(spec=SettingsStore), Path("/test-tmp/project"), bases=["ubuntu"]
         )
@@ -133,7 +133,9 @@ class ImageSelectionTests(TestCase):
         )
         context.project_cfg.agents["codex"] = agent_cfg
         selection = select_agent_image("codex", context, mock.Mock())
-        self.assertEqual("aicage:codex-ubuntu", selection.image_ref)
+        self.assertEqual(
+            f"{IMAGE_REGISTRY}/{IMAGE_REPOSITORY}:codex-ubuntu", selection.image_ref
+        )
 
     def test_select_agent_image_ignores_stale_extended_image_ref(self) -> None:
         context = build_context(
@@ -150,7 +152,9 @@ class ImageSelectionTests(TestCase):
         self.assertEqual(
             f"{IMAGE_REGISTRY}/{IMAGE_REPOSITORY}:codex-ubuntu", selection.image_ref
         )
-        self.assertEqual(selection.image_ref, agent_cfg.image_ref)
+        self.assertEqual(
+            f"{DEFAULT_EXTENDED_IMAGE_NAME}:codex-ubuntu-regctl", agent_cfg.image_ref
+        )
 
     def test_select_agent_image_recalculates_extended_image_ref(self) -> None:
         context = build_context(
@@ -178,7 +182,7 @@ class ImageSelectionTests(TestCase):
             "codex", "ubuntu", ["regctl"], context.extensions
         )
         self.assertEqual(expected_image_ref, selection.image_ref)
-        self.assertEqual(expected_image_ref, agent_cfg.image_ref)
+        self.assertEqual("aicage-extended:codex-ubuntu-regctl", agent_cfg.image_ref)
 
     def test_select_agent_image_raises_when_agent_missing(self) -> None:
         context = ConfigContext(

@@ -4,12 +4,12 @@ from aicage.config.extended_images import (
     write_extended_image_config,
 )
 from aicage.config.extensions.order import canonical_extensions
-from aicage.config.image_refs import default_extended_image_ref, extended_image_name
+from aicage.config.image_refs import extended_image_name
 
 from ..interaction import ExtensionChoiceOption, _SelectionInteraction
 from ..models import ImageSelection
 from .context import ExtensionSelectionContext
-from .refs import agent_image_ref
+from .refs import agent_image_ref, resolve_image_ref
 
 
 def handle_extension_selection(
@@ -31,15 +31,15 @@ def handle_extension_selection(
         if extension_options
         else []
     )
+    agent_cfg.extensions = list(selected_extensions)
+    image_ref = resolve_image_ref(
+        selection.agent_metadata,
+        selection.agent,
+        selection.base,
+        selected_extensions,
+        selection.context,
+    )
     if selected_extensions:
-        image_ref = default_extended_image_ref(
-            selection.agent,
-            selection.base,
-            selected_extensions,
-            selection.extensions,
-        )
-        agent_cfg.extensions = list(selected_extensions)
-        agent_cfg.image_ref = image_ref
         write_extended_image_config(
             ExtendedImageConfig(
                 name=extended_image_name(image_ref),
@@ -50,16 +50,8 @@ def handle_extension_selection(
                 path=extended_image_config_path(extended_image_name(image_ref)),
             )
         )
-    else:
-        agent_cfg.extensions = []
-        agent_cfg.image_ref = agent_image_ref(
-            selection.agent_metadata,
-            selection.agent,
-            selection.base,
-            selection.context,
-        )
     return ImageSelection(
-        image_ref=agent_cfg.image_ref or "",
+        image_ref=image_ref,
         base=selection.base,
         extensions=list(agent_cfg.extensions),
         agent_image_ref=agent_image_ref(

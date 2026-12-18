@@ -50,7 +50,7 @@ class OverviewSelectionTests(TestCase):
         )
 
         with mock.patch(
-            "aicage.config.overview_selection.agent_image_ref",
+            "aicage.registry.image_selection.extensions.refs.agent_image_ref",
             return_value="repo:ubuntu",
         ):
             selection = overview_selection.resolve_overview_selection(draft, context)
@@ -124,7 +124,9 @@ class OverviewSelectionTests(TestCase):
             ),
             selection.image_ref,
         )
-        self.assertEqual(selection.image_ref, draft.agent_cfg.image_ref)
+        self.assertEqual(
+            "aicage-extended:codex-ubuntu-zeta-alpha", draft.agent_cfg.image_ref
+        )
 
 
 def _extension(extension_id: str, dockerfile: bool = False) -> ExtensionMetadata:

@@ -112,8 +112,6 @@ class AgentConfig:
         mounts = self.mounts.to_mapping()
         if mounts:
             payload[_AGENT_MOUNTS_KEY] = mounts
-        if self.image_ref:
-            payload[_AGENT_IMAGE_REF_KEY] = self.image_ref
         if self.extensions:
             payload[_AGENT_EXTENSIONS_KEY] = list(self.extensions)
         if self.shares:
@@ -157,5 +155,9 @@ class ProjectConfig:
         )
 
     def to_mapping(self) -> dict[str, Any]:
-        agents_payload = {name: cfg.to_mapping() for name, cfg in self.agents.items()}
+        agents_payload = {
+            name: mapping
+            for name, cfg in self.agents.items()
+            if (mapping := cfg.to_mapping())
+        }
         return {_PROJECT_PATH_KEY: self.path, _PROJECT_AGENTS_KEY: agents_payload}
