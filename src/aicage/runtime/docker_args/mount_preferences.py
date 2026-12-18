@@ -47,8 +47,6 @@ def apply_no_menu_cli_mount_preferences(
     draft: RunConfigDraft,
     context: ConfigContext,
 ) -> None:
-    if draft.parsed is None:
-        return
     agent_cfg = _cli_mount_agent_config(draft, context)
     locked_mounts = _locked_inherited_mounts(draft)
     _apply_cli_git_mount_preferences(draft, agent_cfg, locked_mounts)
@@ -100,7 +98,7 @@ def _apply_cli_git_mount_preferences(
     agent_cfg: AgentConfig,
     locked_mounts: set[str],
 ) -> None:
-    if draft.parsed is None or draft.parsed.git is None:
+    if draft.parsed.git is None:
         return
     if not draft.parsed.git:
         for key in (MOUNT_GITCONFIG_KEY, MOUNT_GITROOT_KEY):

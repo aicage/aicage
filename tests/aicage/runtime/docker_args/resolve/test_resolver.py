@@ -135,7 +135,9 @@ class ResolverTests(TestCase):
             mock.patch(f"{_MODULE}.shares.resolve", return_value=ResolvedArgs()),
             mock.patch(f"{_MODULE}.Path.home", return_value=Path("/test-tmp/home")),
         ):
-            resolver.resolve_docker_args(context, "codex", None, Path.cwd().resolve())
+            resolver.resolve_docker_args(
+                context, "codex", self._build_parsed(), Path.cwd().resolve()
+            )
 
         self.assertIsInstance(project_cfg.agents["codex"], AgentConfig)
 

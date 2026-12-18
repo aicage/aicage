@@ -8,7 +8,7 @@ from aicage.runtime.docker_args.resolve.resolver_types import MountRequest, Reso
 def resolve(
     context: ConfigContext,
     agent: str,
-    parsed: ParsedArgs | None,
+    parsed: ParsedArgs,
 ) -> ResolvedArgs:
     _ = (agent, parsed)
     project_path = Path(context.project_cfg.path).resolve()

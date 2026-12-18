@@ -2,6 +2,7 @@ import tempfile
 from pathlib import Path
 from unittest import TestCase, mock
 
+from aicage.cli_types import ParsedArgs
 from aicage.errors import AicageError
 from aicage.paths import container_project_path
 from aicage.runtime.docker_args.resolve import resolver
@@ -96,7 +97,10 @@ class HomeGuardTests(TestCase):
                 context.project_cfg.agents.setdefault.return_value = agent_cfg
                 context.extensions = {}
                 resolver.resolve_docker_args(
-                    context, "codex", None, Path.cwd().resolve()
+                    context,
+                    "codex",
+                    ParsedArgs(False, "", "codex", [], False, [], path="."),
+                    Path.cwd().resolve(),
                 )
 
         guard_mock.assert_called_once()

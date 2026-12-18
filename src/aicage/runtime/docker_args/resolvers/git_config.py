@@ -8,7 +8,7 @@ from aicage.runtime.docker_args.support.git_support import resolve_git_config_pa
 def resolve(
     context: ConfigContext,
     agent: str,
-    parsed: ParsedArgs | None,
+    parsed: ParsedArgs,
 ) -> ResolvedArgs:
     _ = parsed
     agent_cfg: AgentConfig = context.project_cfg.agents[agent]

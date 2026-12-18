@@ -12,7 +12,7 @@ from aicage.runtime.mounts.shares import ShareSpec, resolve_share_specs
 def resolve(
     context: ConfigContext,
     agent: str,
-    parsed: ParsedArgs | None,
+    parsed: ParsedArgs,
 ) -> ResolvedArgs:
     del parsed
     cwd = Path.cwd().resolve()

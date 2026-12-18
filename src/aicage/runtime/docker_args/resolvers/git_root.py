@@ -10,7 +10,7 @@ from aicage.runtime.docker_args.support.git_support import resolve_git_root
 def resolve(
     context: ConfigContext,
     agent: str,
-    parsed: ParsedArgs | None,
+    parsed: ParsedArgs,
 ) -> ResolvedArgs:
     _ = parsed
     project_path = Path(context.project_cfg.path)

@@ -17,7 +17,7 @@ _CONTAINER_DOCKER_HOST = f"unix://{_CONTAINER_DOCKER_SOCKET_PATH}"
 def resolve(
     context: ConfigContext,
     agent: str,
-    parsed: ParsedArgs | None,
+    parsed: ParsedArgs,
 ) -> ResolvedArgs:
     del parsed
     agent_cfg: AgentConfig = context.project_cfg.agents[agent]
