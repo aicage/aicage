@@ -1,11 +1,13 @@
 import asyncio
+import tempfile
 from pathlib import Path
 from unittest import IsolatedAsyncioTestCase, TestCase, mock
 
 from textual.widgets import SelectionList
 
 from aicage.cli_types import ConfigScope, ParsedArgs
-from aicage.config.project_config import AgentConfig
+from aicage.config.project_config import AgentConfig, ProjectConfig
+from aicage.config.run_config_draft import _create_run_config_draft
 from aicage.runtime.menu._interaction_types import ConfigSelectionResult
 from aicage.runtime.menu.scope_change import ConfigScopeChange
 from aicage.runtime.menu.textual import _config_app
@@ -25,6 +27,28 @@ from ._test_support import _call_work_async
 
 
 class ConfigAppTests(TestCase):
+    def test_initial_state_shows_matching_inherited_share_once(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir).resolve()
+            share = str(path / "shared")
+            draft = _create_run_config_draft(
+                path,
+                "codex",
+                ProjectConfig(
+                    path=str(path), agents={"codex": AgentConfig(shares=[share])}
+                ),
+                None,
+                ProjectConfig(
+                    path=str(path), agents={"codex": AgentConfig(shares=[share])}
+                ),
+            )
+            app = _config_app.ConfigApp(draft, _build_context(), ExecutionReporter())
+
+            self.assertEqual(
+                [CustomShareValue(share, inherited=True)],
+                app._initial_state().custom_shares,
+            )
+
     def test_init_ignores_cli_mount_preferences(self) -> None:
         app = _build_app(git=False)
 

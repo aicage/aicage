@@ -8,6 +8,56 @@ from aicage.registry.image_selection.models import ImageSelection
 
 
 class RunConfigDraftTests(TestCase):
+    def test_create_run_config_draft_removes_inherited_extensions(self) -> None:
+        path = Path("/test-tmp/project")
+        project = ProjectConfig(
+            path=str(path),
+            agents={
+                "codex": AgentConfig(extensions=["foo", "bar"]),
+                "other": AgentConfig(extensions=["foo"]),
+            },
+        )
+        inherited = ProjectConfig(
+            path=str(path), agents={"codex": AgentConfig(extensions=["foo"])}
+        )
+
+        draft = _create_run_config_draft(path, "codex", project, None, inherited)
+
+        self.assertEqual(["bar"], draft.agent_cfg.extensions)
+        self.assertEqual(["foo", "bar"], draft.effective_agent_cfg.extensions)
+        self.assertEqual(["foo", "bar"], draft.initial_extensions)
+        self.assertEqual(["foo"], inherited.agents["codex"].extensions)
+        self.assertEqual(["foo"], project.agents["other"].extensions)
+
+    def test_create_run_config_draft_removes_matching_inherited_shares(self) -> None:
+        project_path = Path("/test-tmp/project")
+        project_cfg = ProjectConfig(
+            path=str(project_path),
+            agents={
+                "codex": AgentConfig(
+                    shares=["/same", "/same-ro:ro", "/different:ro", "/local"]
+                ),
+                "other": AgentConfig(shares=["/same"]),
+            },
+        )
+        inherited_cfg = ProjectConfig(
+            path=str(project_path),
+            agents={
+                "codex": AgentConfig(shares=["/same", "/same-ro:ro", "/different"])
+            },
+        )
+
+        draft = _create_run_config_draft(
+            project_path, "codex", project_cfg, _build_parsed(), inherited_cfg
+        )
+
+        self.assertEqual(["/different:ro", "/local"], draft.agent_cfg.shares)
+        self.assertEqual(["/same"], draft.project_cfg.agents["other"].shares)
+        self.assertEqual(
+            ["/same", "/same-ro:ro", "/different"],
+            inherited_cfg.agents["codex"].shares,
+        )
+
     def test_create_run_config_draft_reads_existing_docker_args(self) -> None:
         project_cfg = ProjectConfig(
             path="/test-tmp/project",

@@ -108,6 +108,15 @@ def _create_run_config_draft(
     inherited_project_cfg: ProjectConfig | None = None,
 ) -> RunConfigDraft:
     inherited_cfg = inherited_project_cfg or ProjectConfig(path=project_cfg.path)
+    local_agent_cfg = project_cfg.agents.get(agent)
+    if local_agent_cfg is not None:
+        inherited_agent_cfg = inherited_cfg.agents.get(agent, AgentConfig())
+        local_agent_cfg.shares = _without_inherited(
+            local_agent_cfg.shares, inherited_agent_cfg.shares
+        )
+        local_agent_cfg.extensions = _without_inherited(
+            local_agent_cfg.extensions, inherited_agent_cfg.extensions
+        )
     initial_agent_cfg = merge_project_configs(
         [inherited_cfg, project_cfg], project_path
     ).agents.get(agent, AgentConfig())
@@ -122,3 +131,8 @@ def _create_run_config_draft(
         initial_image_ref=initial_agent_cfg.image_ref,
         initial_extensions=list(initial_agent_cfg.extensions),
     )
+
+
+def _without_inherited(local: list[str], inherited: list[str]) -> list[str]:
+    inherited_values = set(inherited)
+    return [value for value in local if value not in inherited_values]
