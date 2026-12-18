@@ -39,6 +39,27 @@ class _ConfigScopeContext:
     extensions: dict[str, ExtensionMetadata]
 
 
+def load_effective_scope_config(
+    store: SettingsStore, directory: Path, scope: ConfigScope
+) -> ProjectConfig:
+    if scope == ConfigScope.GLOBAL:
+        return store.load_global()
+    if scope == ConfigScope.TREE:
+        return merge_project_configs(
+            [
+                store.load_global(),
+                *(
+                    store.load_tree(path)
+                    for path in (*reversed(directory.parents), directory)
+                ),
+            ],
+            directory,
+        )
+    return load_effective_project_config(
+        store, directory, store.load_project(directory)
+    )
+
+
 def load_run_config(
     agent: str,
     interaction: RuntimeInteraction,

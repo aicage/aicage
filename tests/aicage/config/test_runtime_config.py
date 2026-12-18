@@ -17,6 +17,7 @@ from aicage.config.runtime_config import (
     _save_scope_config,
     _scope_config,
     configure_inherited_config,
+    load_effective_scope_config,
     load_run_config,
 )
 from aicage.registry.errors import RegistryError
@@ -46,6 +47,38 @@ class RuntimeConfigTests(TestCase):
         ):
             configure_inherited_config(ConfigScope.TREE, "codex", interaction, parsed)
         self.assertEqual(path, configure.call_args.args[0].directory_path)
+
+    def test_load_effective_scope_config_includes_scope_inheritance(self) -> None:
+        directory = Path("/work/project")
+        store = mock.Mock(spec=SettingsStore)
+        store.load_global.return_value = ProjectConfig(
+            path="/", agents={"codex": AgentConfig(base="global")}
+        )
+        store.load_tree.side_effect = lambda path: ProjectConfig(
+            path=str(path),
+            agents={"codex": AgentConfig(base="tree")} if path == directory else {},
+        )
+        store.load_project.return_value = ProjectConfig(
+            path=str(directory), agents={"codex": AgentConfig(base="project")}
+        )
+        self.assertEqual(
+            "global",
+            load_effective_scope_config(store, directory, ConfigScope.GLOBAL)
+            .agents["codex"]
+            .base,
+        )
+        self.assertEqual(
+            "tree",
+            load_effective_scope_config(store, directory, ConfigScope.TREE)
+            .agents["codex"]
+            .base,
+        )
+        self.assertEqual(
+            "project",
+            load_effective_scope_config(store, directory, ConfigScope.PROJECT)
+            .agents["codex"]
+            .base,
+        )
 
     def test_save_scope_config_saves_to_selected_scope(self) -> None:
         directory = Path("/workspace/project")
