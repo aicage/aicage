@@ -370,10 +370,6 @@ class ConfigApp(
                     item.source == BuiltInShareSource.CREDENTIALS
                     and item.key in self._draft.pending_credential_mounts
                 )
-                or (
-                    item.source == BuiltInShareSource.EXTENSION
-                    and item.key in self._draft.pending_extension_mounts
-                )
                 else item
             )
             for item in shares_values(self._draft, self._config_context).built_in_shares

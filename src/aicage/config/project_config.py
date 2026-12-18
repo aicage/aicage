@@ -88,9 +88,6 @@ class AgentConfig:
             return getattr(self.mounts, key) is not None
         return False
 
-    def locks_inherited_extension_mount(self, extension_id: str) -> bool:
-        return self.extension_mounts.get(extension_id) is True
-
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> "AgentConfig":
         mounts = _AgentMounts.from_mapping(data.get(_AGENT_MOUNTS_KEY, {}) or {})
@@ -121,8 +118,6 @@ class AgentConfig:
             payload[_AGENT_EXTENSIONS_KEY] = list(self.extensions)
         if self.shares:
             payload[_AGENT_SHARES_KEY] = list(self.shares)
-        if self.extension_mounts:
-            payload[_AGENT_EXTENSION_MOUNTS_KEY] = dict(self.extension_mounts)
         return payload
 
 

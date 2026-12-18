@@ -17,7 +17,7 @@ def resolve(
     del parsed
     cwd = Path.cwd().resolve()
     agent_cfg: AgentConfig = context.project_cfg.agents.setdefault(agent, AgentConfig())
-    extension_shares = _approved_extension_shares(agent_cfg, context.extensions)
+    extension_shares = _extension_shares(agent_cfg, context.extensions)
     share_values = list(agent_cfg.shares)
     if not share_values and not extension_shares:
         return ResolvedArgs()
@@ -31,14 +31,12 @@ def resolve(
     return ResolvedArgs(mounts=mounts)
 
 
-def _approved_extension_shares(
+def _extension_shares(
     agent_cfg: AgentConfig,
     available_extensions: Mapping[str, ExtensionMetadata],
 ) -> list[str]:
     shares: list[str] = []
     for extension_id in agent_cfg.extensions:
-        if not agent_cfg.extension_mounts.get(extension_id):
-            continue
         extension = available_extensions.get(extension_id)
         if extension is None:
             continue

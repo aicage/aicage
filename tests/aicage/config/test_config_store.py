@@ -221,7 +221,6 @@ agents:
                 "agents": {
                     "codex": {
                         "mounts": {"gitconfig": False},
-                        "extension_mounts": {"gcloud": True},
                     }
                 },
             },

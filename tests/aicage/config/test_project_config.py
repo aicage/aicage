@@ -3,7 +3,6 @@ from unittest import TestCase
 
 from aicage.config.project_config import (
     _AGENT_BASE_KEY,
-    _AGENT_EXTENSION_MOUNTS_KEY,
     _AGENT_SHARES_KEY,
     _DOCKER_ARGS_KEY,
     _PROJECT_AGENTS_KEY,
@@ -24,12 +23,6 @@ class ProjectConfigTests(TestCase):
         self.assertTrue(config.locks_inherited_mount(MOUNT_DOCKER_KEY))
         self.assertFalse(AgentConfig().locks_inherited_mount(MOUNT_SSH_KEY))
         self.assertFalse(AgentConfig().locks_inherited_mount(MOUNT_DOCKER_KEY))
-
-    def test_locks_inherited_extension_mount(self) -> None:
-        config = AgentConfig(extension_mounts={"gh": True, "gcloud": False})
-
-        self.assertTrue(config.locks_inherited_extension_mount("gh"))
-        self.assertFalse(config.locks_inherited_extension_mount("gcloud"))
 
     def test_remove_default_false_values(self) -> None:
         config = ProjectConfig(
@@ -85,7 +78,7 @@ class ProjectConfigTests(TestCase):
             cfg.to_mapping(),
         )
 
-    def test_to_mapping_includes_extension_mounts(self) -> None:
+    def test_to_mapping_omits_legacy_extension_mounts(self) -> None:
         cfg = ProjectConfig(
             path="/repo",
             agents={
@@ -100,7 +93,6 @@ class ProjectConfigTests(TestCase):
                 _PROJECT_AGENTS_KEY: {
                     "codex": {
                         _AGENT_BASE_KEY: "ubuntu",
-                        _AGENT_EXTENSION_MOUNTS_KEY: {"gh": True, "maven": False},
                     }
                 },
             },

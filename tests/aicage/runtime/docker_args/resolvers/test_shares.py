@@ -109,7 +109,7 @@ class ShareResolverTests(TestCase):
             resolved,
         )
 
-    def test_resolve_includes_approved_extension_shares(self) -> None:
+    def test_resolve_includes_selected_extension_shares(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             cwd = Path(tmp_dir)
             project_cfg = ProjectConfig(
@@ -117,7 +117,6 @@ class ShareResolverTests(TestCase):
                 agents={
                     "codex": AgentConfig(
                         extensions=["gh"],
-                        extension_mounts={"gh": True},
                         shares=["data"],
                     )
                 },
@@ -160,7 +159,9 @@ class ShareResolverTests(TestCase):
             resolved,
         )
 
-    def test_resolve_skips_unapproved_extension_shares(self) -> None:
+    def test_resolve_includes_extension_shares_with_legacy_disabled_setting(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             cwd = Path(tmp_dir)
             project_cfg = ProjectConfig(
@@ -195,7 +196,16 @@ class ShareResolverTests(TestCase):
             ):
                 resolved = shares.resolve(context, "codex", parsed)
 
-        self.assertEqual(ResolvedArgs(), resolved)
+        self.assertEqual(
+            ResolvedArgs(
+                mounts=[
+                    MountRequest(
+                        host_path=Path.home().resolve() / ".config/gh", read_only=False
+                    )
+                ]
+            ),
+            resolved,
+        )
 
     def test_resolve_skips_missing_extension_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
@@ -223,3 +233,27 @@ class ShareResolverTests(TestCase):
                 resolved = shares.resolve(context, "codex", parsed)
 
         self.assertEqual(ResolvedArgs(), resolved)
+
+    def test_resolve_skips_unselected_extension_shares(self) -> None:
+        context = ConfigContext(
+            store=mock.Mock(),
+            project_cfg=ProjectConfig(
+                path="/test-tmp/project",
+                agents={"codex": AgentConfig(extension_mounts={"gh": True})},
+            ),
+            agents={},
+            bases={},
+            extensions={
+                "gh": ExtensionMetadata(
+                    extension_id="gh",
+                    name="GitHub CLI",
+                    description="Desc",
+                    shares=["~/.config/gh"],
+                    directory=Path("/test-tmp/ext"),
+                    scripts_dir=Path("/test-tmp/ext/scripts"),
+                    dockerfile_path=None,
+                )
+            },
+        )
+
+        self.assertEqual(ResolvedArgs(), shares.resolve(context, "codex", None))
