@@ -76,6 +76,7 @@ def current_docker_option(
 def _build_confirmation_request(
     built_in_shares: list[BuiltInShareValue],
     docker_options: list[DockerOptionValue],
+    new_extensions: set[str],
 ) -> HostAccessConfirmValues:
     return HostAccessConfirmValues(
         docker_options=[
@@ -105,8 +106,7 @@ def _build_confirmation_request(
             item
             for item in built_in_shares
             if item.source == BuiltInShareSource.EXTENSION
-            and item.enabled
-            and item.persisted is not True
+            and item.key in new_extensions
         ],
     )
 
@@ -179,8 +179,6 @@ def _apply_host_access(
             BuiltInShareSource.CREDENTIALS,
         }:
             setattr(draft.agent_cfg.mounts, item.key, item.enabled)
-        elif item.source == BuiltInShareSource.EXTENSION:
-            draft.agent_cfg.extension_mounts[item.key] = item.enabled
     for option in docker_options:
         if option.inherited:
             continue

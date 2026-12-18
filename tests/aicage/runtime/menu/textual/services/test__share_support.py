@@ -48,7 +48,7 @@ class ShareSupportTests(TestCase):
 
         self.assertTrue(values[0].inherited)
 
-    def test_built_in_share_values_does_not_lock_unset_inherited_extension_mount(
+    def test_built_in_share_values_locks_unset_inherited_extension_mount(
         self,
     ) -> None:
         project_path = Path.cwd()
@@ -69,7 +69,7 @@ class ShareSupportTests(TestCase):
 
         extension_value = next(value for value in values if value.key == "gh")
         self.assertTrue(extension_value.enabled)
-        self.assertFalse(extension_value.inherited)
+        self.assertTrue(extension_value.inherited)
 
     def test_normalize_shares_from_editor_returns_normalized_values(self) -> None:
         draft = _build_draft(
@@ -135,7 +135,9 @@ class ShareSupportTests(TestCase):
 
     def test_built_in_share_values_include_selected_extension_shares(self) -> None:
         draft = _build_draft(
-            agent_cfg=AgentConfig(base="ubuntu", extensions=["gh"]),
+            agent_cfg=AgentConfig(
+                base="ubuntu", extensions=["gh"], extension_mounts={"gh": False}
+            ),
             parsed=ParsedArgs(False, "", "codex", [], False, []),
             project_path=Path.cwd(),
         )
@@ -151,8 +153,9 @@ class ShareSupportTests(TestCase):
                     "gh",
                     "Extension gh",
                     str(Path.home().resolve() / ".config/gh"),
-                    None,
                     True,
+                    True,
+                    inherited=True,
                 )
             ],
             [item for item in values if item.source == BuiltInShareSource.EXTENSION],
@@ -178,18 +181,20 @@ class ShareSupportTests(TestCase):
                     "gcloud",
                     "Extension gcloud",
                     str(Path.home().resolve() / ".config/gcloud"),
-                    None,
+                    True,
                     True,
                     f"gcloud:{Path.home().resolve() / '.config/gcloud'}",
+                    inherited=True,
                 ),
                 BuiltInShareValue(
                     BuiltInShareSource.EXTENSION,
                     "gcloud",
                     "Extension gcloud",
                     str(Path.home().resolve() / ".boto"),
-                    None,
+                    True,
                     True,
                     f"gcloud:{Path.home().resolve() / '.boto'}",
+                    inherited=True,
                 ),
             ],
             [item for item in values if item.source == BuiltInShareSource.EXTENSION],

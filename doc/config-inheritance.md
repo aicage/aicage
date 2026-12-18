@@ -34,13 +34,16 @@ Locking prevents hard-to-explain chains of conflicting values across global, tre
 
 ## Default-false options
 
-Docker, extension selection, and extension mounts are default-false options for inheritance.
+Docker and extension selection are default-false options for inheritance.
 
-- Docker and extension mounts store only `true`; `false` is unset and must not be stored.
+- Docker stores only `true`; `false` is unset and must not be stored.
 - Extension selection is represented by membership in `extensions`; absence means not selected.
 - An inherited enabled value locks the corresponding Textual control.
 
-Existing stored `false` values for Docker and extension mounts are treated as unset when configuration is loaded.
+Existing stored `false` values for Docker are treated as unset when configuration is loaded.
+
+Extension mounts follow extension selection and cannot be changed independently. Existing `extension_mounts`
+settings do not affect which mounts are used and are omitted when configuration is saved.
 
 Enabled inherited values are locked for the same reason as tri-state values: lower scopes must not create conflicting
 configuration chains.

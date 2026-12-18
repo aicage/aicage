@@ -24,7 +24,12 @@ async def confirm_and_apply_host_access(
         [HostAccessConfirmValues], Awaitable[HostAccessConfirmValues | None]
     ],
 ) -> tuple[bool, list[BuiltInShareValue]]:
-    confirmation_request = _build_confirmation_request(built_in_shares, docker_options)
+    new_extensions = set(draft.effective_agent_cfg.extensions) - set(
+        draft.initial_extensions
+    )
+    confirmation_request = _build_confirmation_request(
+        built_in_shares, docker_options, new_extensions
+    )
     if (
         confirmation_request.docker_options
         or confirmation_request.git_shares

@@ -549,7 +549,7 @@ class RuntimeConfigTests(TestCase):
                     {"gh": self._extension("gh")},
                 )
                 self.assertEqual(["gh"], draft.agent_cfg.extensions)
-                self.assertEqual({"gh": True}, draft.agent_cfg.extension_mounts)
+                self.assertEqual({}, draft.agent_cfg.extension_mounts)
                 self.assertEqual(expected_image_ref, draft.agent_cfg.image_ref)
                 return self._selection_result()
 
@@ -585,7 +585,7 @@ class RuntimeConfigTests(TestCase):
             updated_cfg = store.load_project(project_path)
 
         self.assertEqual(["gh"], updated_cfg.agents["codex"].extensions)
-        self.assertEqual({"gh": True}, updated_cfg.agents["codex"].extension_mounts)
+        self.assertEqual({}, updated_cfg.agents["codex"].extension_mounts)
         self.assertEqual(
             default_extended_image_ref(
                 "codex",
@@ -596,9 +596,7 @@ class RuntimeConfigTests(TestCase):
             updated_cfg.agents["codex"].image_ref,
         )
         self.assertEqual(["missing"], updated_cfg.agents["claude"].extensions)
-        self.assertEqual(
-            {"missing": True}, updated_cfg.agents["claude"].extension_mounts
-        )
+        self.assertEqual({}, updated_cfg.agents["claude"].extension_mounts)
         self.assertEqual("aicage:claude-ubuntu", updated_cfg.agents["claude"].image_ref)
 
     def test_load_run_config_does_not_persist_share_mounts_for_none_menu(self) -> None:

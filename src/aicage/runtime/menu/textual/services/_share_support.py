@@ -121,9 +121,6 @@ def _extension_share_values(
 ) -> list[BuiltInShareValue]:
     items: list[BuiltInShareValue] = []
     agent_cfg = draft.effective_agent_cfg
-    inherited_agent_cfg = draft.inherited_project_cfg.agents.get(
-        draft.agent, AgentConfig()
-    )
     for extension_id in agent_cfg.extensions:
         extension = available_extensions.get(extension_id)
         if extension is None or not extension.shares:
@@ -131,7 +128,6 @@ def _extension_share_values(
         specs = resolve_share_specs(extension.shares, project_path)
         if not specs:
             continue
-        persisted = agent_cfg.extension_mounts.get(extension_id)
         row_keys = _extension_row_keys(extension_id, specs)
         for spec, row_key in zip(specs, row_keys, strict=True):
             items.append(
@@ -140,12 +136,10 @@ def _extension_share_values(
                     key=extension_id,
                     label=extension_label(extension_id),
                     path=_format_share_value(spec),
-                    persisted=persisted,
-                    enabled=_built_in_share_enabled(persisted),
+                    persisted=True,
+                    enabled=True,
                     row_key=row_key,
-                    inherited=inherited_agent_cfg.locks_inherited_extension_mount(
-                        extension_id
-                    ),
+                    inherited=True,
                 )
             )
     return items

@@ -172,7 +172,7 @@ class HostAccessTests(TestCase):
         ]
 
         values = host_access._build_confirmation_request(
-            built_in_shares, docker_options
+            built_in_shares, docker_options, {"gh"}
         )
 
         self.assertEqual([], values.docker_options)
@@ -288,5 +288,5 @@ class HostAccessTests(TestCase):
 
         self.assertEqual(["/test-tmp/logs"], draft.agent_cfg.shares)
         self.assertTrue(draft.agent_cfg.mounts.ssh)
-        self.assertEqual({"gh": False}, draft.agent_cfg.extension_mounts)
+        self.assertEqual({}, draft.agent_cfg.extension_mounts)
         self.assertTrue(draft.agent_cfg.mounts.docker)

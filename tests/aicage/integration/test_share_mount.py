@@ -100,4 +100,4 @@ def test_extension_defined_share_mounts_directory(
 
     project_cfg = SettingsStore().load_project(workspace)
     assert project_cfg is not None
-    assert project_cfg.agents["copilot"].extension_mounts == {"marker": True}
+    assert project_cfg.agents["copilot"].extension_mounts == {}

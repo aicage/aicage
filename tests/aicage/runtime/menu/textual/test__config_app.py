@@ -546,7 +546,7 @@ class ConfigAppTests(TestCase):
 
         self.assertFalse(accepted)
 
-    def test_confirm_undecided_built_in_shares_persists_extension_share_selection(
+    def test_confirm_undecided_built_in_shares_does_not_prompt_for_extension(
         self,
     ) -> None:
         extension_share = BuiltInShareValue(
@@ -570,23 +570,13 @@ class ConfigAppTests(TestCase):
 
         with (
             mock.patch.object(app, "_overview", return_value=overview),
-            mock.patch.object(
-                app,
-                "_push_view",
-                new=mock.AsyncMock(
-                    return_value=HostAccessConfirmValues(
-                        docker_options=[],
-                        git_shares=[],
-                        credential_shares=[],
-                        extension_shares=[extension_share],
-                    )
-                ),
-            ),
+            mock.patch.object(app, "_push_view", new=mock.AsyncMock()) as prompt,
         ):
             accepted = asyncio.run(app._confirm_undecided_built_in_shares())
 
         self.assertTrue(accepted)
-        self.assertEqual({"gh": True}, app._draft.agent_cfg.extension_mounts)
+        prompt.assert_not_called()
+        self.assertEqual({}, app._draft.agent_cfg.extension_mounts)
 
     def test_edit_custom_share_removes_share(self) -> None:
         app = _build_app(
@@ -697,6 +687,28 @@ class ConfigAppTests(TestCase):
 
 
 class ConfigAppAsyncTests(IsolatedAsyncioTestCase):
+    async def test_on_mount_displays_extension_mount_as_enabled_and_locked(
+        self,
+    ) -> None:
+        share = BuiltInShareValue(
+            BuiltInShareSource.EXTENSION,
+            "gh",
+            "Extension gh",
+            "/test-tmp/gh",
+            True,
+            True,
+            inherited=True,
+        )
+        with mock.patch(
+            "aicage.runtime.menu.textual.services.summary.built_in_share_values",
+            return_value=[share],
+        ):
+            app = _build_app(built_in_shares=[share])
+            async with app.run_test():
+                selection = app.query_one("#shares_overview_list", SelectionList)
+                self.assertIn("builtin:extension:gh", selection.selected)
+                self.assertTrue(selection.get_option_at_index(0).disabled)
+
     async def test_on_mount_clears_scope_highlight(self) -> None:
         app = _build_app()
 
