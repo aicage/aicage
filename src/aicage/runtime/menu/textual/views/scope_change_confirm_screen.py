@@ -20,11 +20,11 @@ class ScopeChangeConfirmScreen(CancelableScreen[bool | None]):
         yield Container(
             Container(
                 Header(show_clock=False, classes="app_header"),
-                Static("Discard Unsaved Changes", classes="screen_title"),
+                Static("Switch Configuration", classes="screen_title"),
                 Static(
                     f"Switching from {self._source_scope.label.lower()} to "
                     f"{self._target_scope.label.lower()} configuration will discard "
-                    "unsaved changes.",
+                    "any unsaved changes.",
                     classes="screen_hint",
                 ),
                 Horizontal(

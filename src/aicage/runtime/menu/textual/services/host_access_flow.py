@@ -9,9 +9,9 @@ from .._models import (
     HostAccessConfirmValues,
 )
 from .host_access import (
+    _apply_host_access,
     _build_confirmation_request,
     _merge_confirmed_host_access,
-    apply_host_access,
 )
 
 
@@ -37,7 +37,7 @@ async def confirm_and_apply_host_access(
         built_in_shares, docker_options = _merge_confirmed_host_access(
             built_in_shares, docker_options, confirmed
         )
-    apply_host_access(
+    _apply_host_access(
         draft,
         built_in_shares,
         custom_shares,

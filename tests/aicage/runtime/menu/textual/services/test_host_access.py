@@ -238,13 +238,29 @@ class HostAccessTests(TestCase):
             merged_docker,
         )
 
+    def test_apply_host_access_clears_disabled_docker_socket(self) -> None:
+        draft = _build_draft(
+            AgentConfig(base="ubuntu"),
+            ParsedArgs(False, "", "codex", [], False, []),
+        )
+        draft.agent_cfg.mounts.docker = True
+
+        host_access._apply_host_access(
+            draft,
+            [],
+            [],
+            [DockerOptionValue("docker", "Docker socket", None, True, False)],
+        )
+
+        self.assertIsNone(draft.agent_cfg.mounts.docker)
+
     def test_apply_host_access_persists_values(self) -> None:
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
             ParsedArgs(False, "", "codex", [], False, []),
         )
 
-        host_access.apply_host_access(
+        host_access._apply_host_access(
             draft,
             [
                 BuiltInShareValue(

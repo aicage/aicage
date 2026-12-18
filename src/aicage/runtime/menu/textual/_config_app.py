@@ -1,5 +1,4 @@
 from collections.abc import Callable
-from copy import deepcopy
 from dataclasses import replace
 from typing import TypeVar
 
@@ -19,7 +18,6 @@ from aicage.config.project_config import (
     MOUNT_GNUPG_KEY,
     MOUNT_SSH_KEY,
     AgentConfig,
-    ProjectConfig,
 )
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.registry.image_selection.interaction import ExtensionChoiceOption
@@ -39,7 +37,6 @@ from ._textual_app import TextualApp
 from .services.base_support import base_metadata_for_draft, ensure_base_default
 from .services.custom_share_flow import add_custom_share, update_custom_share
 from .services.execution_reporting import ExecutionReporter
-from .services.host_access import apply_host_access
 from .services.host_access_flow import confirm_and_apply_host_access
 from .services.summary import extras_values, shares_values
 from .views.base_screen import BaseScreen
@@ -81,7 +78,6 @@ class ConfigApp(
         self._config_context = context
         self._reporter = reporter
         self._mark_new_config_auto_mounts_pending()
-        self._initial_project_cfg: ProjectConfig = deepcopy(draft.project_cfg)
         self._state = self._initial_state()
 
     def compose(self) -> ComposeResult:
@@ -94,7 +90,6 @@ class ConfigApp(
 
     def on_mount(self) -> None:
         ensure_base_default(self._draft, self._config_context)
-        self._initial_project_cfg = deepcopy(self._draft.project_cfg)
         self._apply_shell_width()
         self._refresh_sections()
         overview = self._overview()
@@ -187,13 +182,11 @@ class ConfigApp(
     async def _change_scope(self, scope: ConfigScope) -> None:
         if scope == self._draft.scope:
             return
-        self._apply_current_host_access()
-        if self._draft.project_cfg != self._initial_project_cfg:
-            accepted = await self._push_view(
-                ScopeChangeConfirmScreen(self._draft.scope, scope)
-            )
-            if not accepted:
-                return
+        accepted = await self._push_view(
+            ScopeChangeConfirmScreen(self._draft.scope, scope)
+        )
+        if not accepted:
+            return
         self._finish(ConfigScopeChange(scope))
 
     async def _edit_extensions(self) -> None:
@@ -316,54 +309,6 @@ class ConfigApp(
         for item in built_in_shares:
             if item.key in pending_auto_mounts and item.enabled:
                 setattr(self._draft.agent_cfg.mounts, item.key, None)
-
-    def _apply_current_host_access(self) -> None:
-        overview = self._overview()
-        self._state.custom_shares = overview.current_custom_shares()
-        current_built_in_shares = self._current_built_in_shares(overview)
-        pending_git_mounts = {
-            item.key
-            for item in current_built_in_shares
-            if item.source == BuiltInShareSource.GIT_SUPPORT
-            and item.enabled
-            and item.persisted is not True
-        }
-        pending_credential_mounts = {
-            item.key
-            for item in current_built_in_shares
-            if item.source == BuiltInShareSource.CREDENTIALS
-            and item.enabled
-            and item.persisted is not True
-        }
-        if self._uses_host_access_screen():
-            self._draft.pending_git_mounts.update(pending_git_mounts)
-            self._draft.pending_credential_mounts.update(pending_credential_mounts)
-        else:
-            self._draft.pending_git_mounts = pending_git_mounts
-            self._draft.pending_credential_mounts = pending_credential_mounts
-        self._draft.pending_extension_mounts = {
-            item.key
-            for item in current_built_in_shares
-            if item.source == BuiltInShareSource.EXTENSION
-            and item.enabled
-            and item.persisted is not True
-        }
-        self._draft.pending_docker_socket = any(
-            option.enabled and option.persisted is not True
-            for option in overview.current_host_options(
-                self._docker_socket_value_for_confirmation(),
-                self._state.docker_socket_inherited,
-            )
-        )
-        apply_host_access(
-            self._draft,
-            current_built_in_shares,
-            self._state.custom_shares,
-            overview.current_host_options(
-                self._docker_socket_value_for_confirmation(),
-                self._state.docker_socket_inherited,
-            ),
-        )
 
     def _overview(self) -> Overview:
         return self.query_one(Overview)
