@@ -29,6 +29,83 @@ class InfoConfigTests(TestCase):
                 store.tree_config_path.call_args_list,
             )
 
+    def test_info_config_tree_lists_existing_configs_in_inheritance_order(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir).resolve()
+            project = root / "team" / "project"
+            project.mkdir(parents=True)
+            ancestor_file = root / "ancestor.yml"
+            project_file = root / "project.yml"
+            ancestor_file.write_text("agents: ancestor\n", encoding="utf-8")
+            project_file.write_text("agents: project\n", encoding="utf-8")
+            store = mock.Mock()
+            store.tree_config_path.side_effect = lambda directory: {
+                root: ancestor_file,
+                project: project_file,
+            }.get(directory, root / "missing.yml")
+            with (
+                mock.patch("aicage.cli._info_config.SettingsStore", return_value=store),
+                mock.patch("aicage.cli._info_config.Path.cwd", return_value=project),
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            ):
+                info_config.info_config(ConfigScope.TREE, str(Path.cwd()))
+
+            output = stdout.getvalue()
+            self.assertLess(output.index(str(root)), output.index(str(project)))
+            self.assertIn(str(ancestor_file), output)
+            self.assertIn(str(project_file), output)
+            self.assertIn("agents: ancestor", output)
+            self.assertIn("agents: project", output)
+            self.assertNotIn("(missing)", output)
+
+    def test_info_config_tree_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            store = mock.Mock()
+            store.tree_config_path.return_value = Path(tmp_dir) / "missing.yml"
+            with (
+                mock.patch("aicage.cli._info_config.SettingsStore", return_value=store),
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            ):
+                info_config.info_config(ConfigScope.TREE, str(Path.cwd()))
+        self.assertEqual("Directory tree configs: (missing)\n", stdout.getvalue())
+
+    def test_info_config_tree_ancestor_without_current_config(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir).resolve()
+            project = root / "project"
+            project.mkdir()
+            config = root / "tree.yml"
+            config.write_text("agents: {}\n", encoding="utf-8")
+            store = mock.Mock()
+            store.tree_config_path.side_effect = lambda path: (
+                config if path == root else root / "missing"
+            )
+            with (
+                mock.patch("aicage.cli._info_config.SettingsStore", return_value=store),
+                mock.patch("aicage.cli._info_config.Path.cwd", return_value=project),
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            ):
+                info_config.info_config(ConfigScope.TREE, str(Path.cwd()))
+            self.assertIn(f"Directory tree: {root}", stdout.getvalue())
+            self.assertNotIn("(missing)", stdout.getvalue())
+
+    def test_info_config_tree_prints_empty_config(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            directory = Path(tmp_dir).resolve()
+            config = directory / "tree.yml"
+            config.write_text("", encoding="utf-8")
+            store = mock.Mock()
+            store.tree_config_path.side_effect = lambda path: (
+                config if path == directory else directory / "missing"
+            )
+            with (
+                mock.patch("aicage.cli._info_config.SettingsStore", return_value=store),
+                mock.patch("aicage.cli._info_config.Path.cwd", return_value=directory),
+                mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+            ):
+                info_config.info_config(ConfigScope.TREE, str(Path.cwd()))
+            self.assertIn("(empty)", stdout.getvalue())
+
     def test_info_config_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             config_path = Path(tmp_dir) / "project.yml"
