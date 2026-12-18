@@ -162,7 +162,7 @@ def _merge_confirmed_host_access(
     )
 
 
-def apply_host_access(
+def _apply_host_access(
     draft: RunConfigDraft,
     built_in_shares: list[BuiltInShareValue],
     custom_shares: list[CustomShareValue],
@@ -185,4 +185,4 @@ def apply_host_access(
         if option.inherited:
             continue
         if option.key == "docker":
-            draft.agent_cfg.mounts.docker = option.enabled
+            draft.agent_cfg.mounts.docker = True if option.enabled else None
