@@ -224,6 +224,19 @@ class EditDraftWithTextualAppTests(TestCase):
                 draft, _build_context(), ExecutionReporter()
             )
 
+    def test_textual_ignores_cli_base(self) -> None:
+        parsed = ParsedArgs(False, "", "codex", [], None, [], base="alpine")
+        draft = _build_draft(AgentConfig(base="ubuntu"), parsed)
+        result = mock.Mock()
+        with mock.patch(
+            "aicage.runtime.menu.textual.interaction.ConfigApp.run",
+            return_value=result,
+        ):
+            interaction._edit_draft_with_textual_app(
+                draft, _build_context(), ExecutionReporter()
+            )
+        self.assertEqual("ubuntu", draft.agent_cfg.base)
+
     def test__edit_draft_with_textual_app_raises_keyboard_interrupt_on_cancel(
         self,
     ) -> None:
