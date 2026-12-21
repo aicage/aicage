@@ -7,8 +7,7 @@ innermost, and project configuration.
 
 Base selection uses normal scope precedence: an unset lower-scope base inherits the nearest explicit base from a higher
 scope. Textual displays that effective inherited base and does not save it as a local value merely by opening or
-accepting the configuration. Textual runs ignore the CLI `--base` option; use the menu to change the base.
-The option remains available for no-menu runs and configuration updates.
+accepting the configuration.
 
 ## Tri-state mount options
 

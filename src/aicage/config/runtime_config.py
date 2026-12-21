@@ -159,6 +159,8 @@ def _configure_scope(
         draft.scope_config_exists = _scope_config_exists(
             scope_context.store, scope_context.directory_path, scope_context.agent
         )
+        if current_parsed is not None:
+            draft.prefill_for_overview()
         context = ConfigContext(
             store=scope_context.store,
             project_cfg=merge_project_configs(
