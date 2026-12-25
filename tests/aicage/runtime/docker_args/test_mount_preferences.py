@@ -84,7 +84,15 @@ class MountPreferencesTests(TestCase):
     ) -> None:
         agent_cfg = AgentConfig(mounts=_AgentMounts(docker=True))
         parsed = ConfigUpdateArgs(
-            False, "", "codex", [], False, [], menu="none", scope=ConfigScope.TREE
+            False,
+            "",
+            "codex",
+            [],
+            False,
+            [],
+            menu="none",
+            scope=ConfigScope.TREE,
+            path=".",
         )
 
         apply_no_menu_cli_mount_preferences(
@@ -199,6 +207,7 @@ class MountPreferencesTests(TestCase):
                 ssh=True,
                 gpg=False,
                 scope=ConfigScope.TREE,
+                path=".",
             ),
             ProjectConfig(
                 path=str(project_path),
@@ -251,5 +260,5 @@ def _build_parsed(
     gpg: bool | None = None,
 ) -> ParsedArgs:
     return ParsedArgs(
-        False, "", "codex", [], docker_socket, [], git=git, ssh=ssh, gpg=gpg
+        False, "", "codex", [], docker_socket, [], git=git, ssh=ssh, gpg=gpg, path="."
     )

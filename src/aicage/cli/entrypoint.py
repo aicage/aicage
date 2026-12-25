@@ -40,10 +40,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         parsed: CliArgs = parse_cli(parsed_argv)
         if isinstance(parsed, ConfigInfoArgs):
-            info_config(parsed.scope)
+            info_config(parsed.scope, parsed.path)
             return exit_code
         if isinstance(parsed, ConfigRemoveArgs):
-            remove_agent_config(parsed.agent, parsed.scope)
+            remove_agent_config(parsed.agent, parsed.scope, parsed.path)
             return exit_code
         interaction = create_runtime_interaction(parsed.menu)
         if maybe_prompt_update(__version__, interaction.confirm_aicage_update):

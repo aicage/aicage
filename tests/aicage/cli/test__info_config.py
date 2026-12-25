@@ -9,6 +9,18 @@ from aicage.config.project_config import _PROJECT_AGENTS_KEY
 
 
 class InfoConfigTests(TestCase):
+    def test_info_config_tree_uses_selected_path(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            directory = Path(tmp_dir).resolve()
+            store = mock.Mock()
+            store.tree_config_path.return_value = directory / "missing"
+            with (
+                mock.patch("aicage.cli._info_config.SettingsStore", return_value=store),
+                mock.patch("sys.stdout", new_callable=io.StringIO),
+            ):
+                info_config.info_config(ConfigScope.TREE, str(directory))
+            store.tree_config_path.assert_called_once_with(directory)
+
     def test_info_config_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             config_path = Path(tmp_dir) / "project.yml"
@@ -18,7 +30,7 @@ class InfoConfigTests(TestCase):
                 mock.patch("aicage.cli._info_config.SettingsStore", return_value=store),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             ):
-                info_config.info_config(ConfigScope.PROJECT)
+                info_config.info_config(ConfigScope.PROJECT, str(Path.cwd()))
 
         output = stdout.getvalue()
         self.assertIn("Project config path:", output)
@@ -35,7 +47,7 @@ class InfoConfigTests(TestCase):
                 mock.patch("aicage.cli._info_config.SettingsStore", return_value=store),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             ):
-                info_config.info_config(ConfigScope.PROJECT)
+                info_config.info_config(ConfigScope.PROJECT, str(Path.cwd()))
 
         self.assertIn("(empty)", stdout.getvalue())
 
@@ -49,7 +61,7 @@ class InfoConfigTests(TestCase):
                 mock.patch("aicage.cli._info_config.SettingsStore", return_value=store),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             ):
-                info_config.info_config(ConfigScope.PROJECT)
+                info_config.info_config(ConfigScope.PROJECT, str(Path.cwd()))
 
         self.assertIn(f"{_PROJECT_AGENTS_KEY}: {{}}", stdout.getvalue())
 
@@ -62,7 +74,7 @@ class InfoConfigTests(TestCase):
                 mock.patch("aicage.cli._info_config.SettingsStore", return_value=store),
                 mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
             ):
-                info_config.info_config(ConfigScope.GLOBAL)
+                info_config.info_config(ConfigScope.GLOBAL, str(Path.cwd()))
 
         self.assertIn("Global config path:", stdout.getvalue())
         self.assertIn(str(config_path), stdout.getvalue())

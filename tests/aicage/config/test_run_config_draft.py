@@ -256,6 +256,7 @@ def _build_parsed(
         shares=shares or [],
         extensions=extensions or [],
         base=base,
+        path=".",
     )
 
 

@@ -60,7 +60,9 @@ class ConfigAppTests(TestCase):
     def test_init_ignores_cli_credential_preferences(self) -> None:
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
-            ParsedArgs(False, "", "codex", [], False, [], ssh=False, gpg=True),
+            ParsedArgs(
+                False, "", "codex", [], False, [], ssh=False, gpg=True, path="."
+            ),
             project_path=Path.cwd(),
         )
         app = _config_app.ConfigApp(draft, _build_context(), ExecutionReporter())
@@ -731,7 +733,7 @@ def _build_app(
     ):
         draft = _build_draft(
             agent_cfg or AgentConfig(base="ubuntu"),
-            ParsedArgs(False, "", "codex", [], False, [], git=git),
+            ParsedArgs(False, "", "codex", [], False, [], git=git, path="."),
             project_path=Path.cwd(),
         )
         config_scope = ConfigScope(scope)

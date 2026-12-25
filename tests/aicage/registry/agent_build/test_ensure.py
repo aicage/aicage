@@ -151,6 +151,7 @@ class EnsureLocalImageTests(TestCase):
         reporter = mock.Mock()
         run_config = RunConfig(
             project_path=run_config.project_path,
+            working_directory=run_config.working_directory,
             agent=run_config.agent,
             context=run_config.context,
             selection=ImageSelection(

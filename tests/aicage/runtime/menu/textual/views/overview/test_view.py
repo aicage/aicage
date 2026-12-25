@@ -321,7 +321,7 @@ class OverviewTests(TestCase):
 
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
-            ParsedArgs(False, "", "codex", [], False, []),
+            ParsedArgs(False, "", "codex", [], False, [], path="."),
         )
 
         with (
@@ -402,7 +402,7 @@ class OverviewTests(TestCase):
 
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
-            ParsedArgs(False, "", "codex", [], False, []),
+            ParsedArgs(False, "", "codex", [], False, [], path="."),
         )
 
         with (

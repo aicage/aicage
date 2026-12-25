@@ -130,4 +130,4 @@ def _build_context(agent_cfg: AgentConfig) -> ConfigContext:
 
 
 def _build_parsed(docker_socket: bool | None = None) -> ParsedArgs:
-    return ParsedArgs(False, "", "codex", [], docker_socket, [], "none")
+    return ParsedArgs(False, "", "codex", [], docker_socket, [], menu="none", path=".")

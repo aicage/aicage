@@ -21,7 +21,7 @@ class ConfigureRunTests(TestCase):
         )
         draft = _build_draft(
             AgentConfig(base="ubuntu"),
-            ParsedArgs(False, "", "codex", [], False, [], menu="ui"),
+            ParsedArgs(False, "", "codex", [], False, [], menu="ui", path="."),
         )
         selection = mock.Mock()
         selection.base = "ubuntu"
@@ -166,6 +166,7 @@ class EditDraftWithTextualAppTests(TestCase):
                 agent_args=[],
                 docker_socket=True,
                 shares=["logs"],
+                path=".",
             ),
             project_path=Path.cwd(),
         )
@@ -207,7 +208,7 @@ class EditDraftWithTextualAppTests(TestCase):
     def test__edit_draft_with_textual_app_reraises_app_error(self) -> None:
         draft = _build_draft(
             agent_cfg=AgentConfig(base="ubuntu"),
-            parsed=ParsedArgs(False, "", "codex", [], False, []),
+            parsed=ParsedArgs(False, "", "codex", [], False, [], path="."),
             project_path=Path.cwd(),
         )
         app_mock = mock.Mock()
@@ -244,7 +245,7 @@ class EditDraftWithTextualAppTests(TestCase):
             agent_cfg=AgentConfig(
                 base="ubuntu", docker_args="--existing", shares=["/repo/existing"]
             ),
-            parsed=ParsedArgs(False, "--new", "codex", [], True, ["logs"]),
+            parsed=ParsedArgs(False, "--new", "codex", [], True, ["logs"], path="."),
             project_path=Path.cwd(),
         )
         app_mock = mock.Mock()

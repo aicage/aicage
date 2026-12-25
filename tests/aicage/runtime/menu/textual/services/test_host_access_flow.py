@@ -53,7 +53,7 @@ class HostAccessFlowTests(IsolatedAsyncioTestCase):
     ) -> None:
         draft = _build_draft(
             AgentConfig(extensions=["existing"]),
-            ParsedArgs(False, "", "codex", [], False, []),
+            ParsedArgs(False, "", "codex", [], False, [], path="."),
         )
         draft.agent_cfg.extensions.append("gh")
         existing = BuiltInShareValue(
@@ -92,7 +92,7 @@ class HostAccessFlowTests(IsolatedAsyncioTestCase):
         self,
     ) -> None:
         draft = _build_draft(
-            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [])
+            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [], path=".")
         )
         draft.agent_cfg.extensions = ["gh"]
         share = BuiltInShareValue(
@@ -117,7 +117,7 @@ class HostAccessFlowTests(IsolatedAsyncioTestCase):
         self,
     ) -> None:
         draft = _build_draft(
-            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [])
+            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [], path=".")
         )
         built_in_shares = [
             BuiltInShareValue(

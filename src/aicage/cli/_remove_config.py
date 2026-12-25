@@ -7,10 +7,10 @@ from aicage.config.config_store import SettingsStore
 from aicage.config.project_config import ProjectConfig
 
 
-def remove_agent_config(agent: str, scope: ConfigScope) -> None:
+def remove_agent_config(agent: str, scope: ConfigScope, path: str) -> None:
     logger = get_logger()
     store = SettingsStore()
-    project_path = Path.cwd().resolve()
+    project_path = Path(path).resolve()
     location = config_location(store, project_path, scope)
     logger.info("Removing agent config '%s' from %s", agent, location.path)
     if not location.path.exists():

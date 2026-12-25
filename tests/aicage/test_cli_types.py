@@ -18,6 +18,7 @@ class ParsedArgsTests(TestCase):
             agent_args=["--flag"],
             docker_socket=False,
             shares=["/test-tmp/one", "/test-tmp/two:ro"],
+            path=".",
         )
 
         self.assertTrue(parsed.dry_run)
@@ -30,14 +31,17 @@ class ParsedArgsTests(TestCase):
         self.assertFalse(parsed.acp_wsl)
 
     def test_config_command_shapes(self) -> None:
-        self.assertEqual(ConfigScope.PROJECT, ConfigInfoArgs(ConfigScope.PROJECT).scope)
         self.assertEqual(
-            ConfigScope.PROJECT, ConfigRemoveArgs("codex", ConfigScope.PROJECT).scope
+            ConfigScope.PROJECT, ConfigInfoArgs(ConfigScope.PROJECT, path=".").scope
+        )
+        self.assertEqual(
+            ConfigScope.PROJECT,
+            ConfigRemoveArgs("codex", ConfigScope.PROJECT, path=".").scope,
         )
         self.assertEqual(
             "global",
             ConfigUpdateArgs(
-                False, "", "codex", [], False, [], scope=ConfigScope.GLOBAL
+                False, "", "codex", [], False, [], scope=ConfigScope.GLOBAL, path="."
             ).scope,
         )
 

@@ -13,7 +13,7 @@ class CustomShareFlowTests(TestCase):
     def test_add_custom_share_adds_normalized_value(self) -> None:
         state = OverviewState(None, [], [], False)
         draft = _build_draft(
-            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [])
+            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [], path=".")
         )
 
         added = custom_share_flow.add_custom_share(state, draft, "logs")
@@ -27,7 +27,7 @@ class CustomShareFlowTests(TestCase):
     def test_update_custom_share_replaces_existing_value(self) -> None:
         state = OverviewState(None, [], [CustomShareValue("logs")], False)
         draft = _build_draft(
-            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [])
+            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [], path=".")
         )
 
         updated = custom_share_flow.update_custom_share(
@@ -48,7 +48,7 @@ class CustomShareFlowTests(TestCase):
     ) -> None:
         state = OverviewState(None, [], [CustomShareValue("logs")], False)
         draft = _build_draft(
-            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [])
+            AgentConfig(), ParsedArgs(False, "", "codex", [], False, [], path=".")
         )
 
         added = custom_share_flow.add_custom_share(state, draft, "logs:ro")

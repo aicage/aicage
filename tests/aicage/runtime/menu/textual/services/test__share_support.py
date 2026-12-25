@@ -17,7 +17,7 @@ class ShareSupportTests(TestCase):
             project_path,
             "codex",
             ProjectConfig(path=str(project_path), agents={}),
-            ParsedArgs(False, "", "codex", [], False, []),
+            ParsedArgs(False, "", "codex", [], False, [], path="."),
             ProjectConfig(
                 path=str(project_path),
                 agents={"codex": AgentConfig(mounts=_AgentMounts(gitconfig=True))},
@@ -56,7 +56,7 @@ class ShareSupportTests(TestCase):
             project_path,
             "codex",
             ProjectConfig(path=str(project_path), agents={}),
-            ParsedArgs(False, "", "codex", [], False, []),
+            ParsedArgs(False, "", "codex", [], False, [], path="."),
             ProjectConfig(
                 path=str(project_path),
                 agents={"codex": AgentConfig(extensions=["gh"])},
@@ -74,7 +74,7 @@ class ShareSupportTests(TestCase):
     def test_normalize_shares_from_editor_returns_normalized_values(self) -> None:
         draft = _build_draft(
             agent_cfg=AgentConfig(base="ubuntu"),
-            parsed=ParsedArgs(False, "", "codex", [], False, []),
+            parsed=ParsedArgs(False, "", "codex", [], False, [], path="."),
             project_path=Path.cwd(),
         )
 
@@ -85,7 +85,7 @@ class ShareSupportTests(TestCase):
     def test_built_in_share_values_returns_only_relevant_items(self) -> None:
         draft = _build_draft(
             agent_cfg=AgentConfig(base="ubuntu"),
-            parsed=ParsedArgs(False, "", "codex", [], False, []),
+            parsed=ParsedArgs(False, "", "codex", [], False, [], path="."),
             project_path=Path.cwd(),
         )
         with (
@@ -138,7 +138,7 @@ class ShareSupportTests(TestCase):
             agent_cfg=AgentConfig(
                 base="ubuntu", extensions=["gh"], extension_mounts={"gh": False}
             ),
-            parsed=ParsedArgs(False, "", "codex", [], False, []),
+            parsed=ParsedArgs(False, "", "codex", [], False, [], path="."),
             project_path=Path.cwd(),
         )
 
@@ -166,7 +166,7 @@ class ShareSupportTests(TestCase):
     ) -> None:
         draft = _build_draft(
             agent_cfg=AgentConfig(base="ubuntu", extensions=["gcloud"]),
-            parsed=ParsedArgs(False, "", "codex", [], False, []),
+            parsed=ParsedArgs(False, "", "codex", [], False, [], path="."),
             project_path=Path.cwd(),
         )
 
@@ -205,7 +205,7 @@ class ShareSupportTests(TestCase):
     ) -> None:
         draft = _build_draft(
             agent_cfg=AgentConfig(base="ubuntu"),
-            parsed=ParsedArgs(False, "", "codex", [], False, []),
+            parsed=ParsedArgs(False, "", "codex", [], False, [], path="."),
             project_path=Path.cwd(),
         )
         with (
@@ -247,7 +247,7 @@ class ShareSupportTests(TestCase):
     ) -> None:
         draft = _build_draft(
             agent_cfg=AgentConfig(base="ubuntu"),
-            parsed=ParsedArgs(False, "", "codex", [], False, []),
+            parsed=ParsedArgs(False, "", "codex", [], False, [], path="."),
             project_path=Path.cwd(),
         )
         with (

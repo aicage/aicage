@@ -165,6 +165,7 @@ def _options(**changes: object) -> argparse.Namespace:
         "git": None,
         "gpg": None,
         "menu": "ui",
+        "path": None,
         "share": [],
         "ssh": None,
     }
