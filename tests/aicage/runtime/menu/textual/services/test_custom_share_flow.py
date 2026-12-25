@@ -1,4 +1,3 @@
-from pathlib import Path
 from unittest import TestCase
 
 from aicage.cli_types import ParsedArgs
@@ -17,16 +16,16 @@ class CustomShareFlowTests(TestCase):
             AgentConfig(), ParsedArgs(False, "", "codex", [], False, [])
         )
 
-        added = custom_share_flow.add_custom_share(state, draft, "/test-tmp/logs")
+        added = custom_share_flow.add_custom_share(state, draft, "logs")
 
         self.assertTrue(added)
         self.assertEqual(
-            [CustomShareValue(str(Path("/test-tmp/logs").resolve()))],
+            [CustomShareValue(str((draft.project_path / "logs").resolve()))],
             state.custom_shares,
         )
 
     def test_update_custom_share_replaces_existing_value(self) -> None:
-        state = OverviewState(None, [], [CustomShareValue("/test-tmp/logs")], False)
+        state = OverviewState(None, [], [CustomShareValue("logs")], False)
         draft = _build_draft(
             AgentConfig(), ParsedArgs(False, "", "codex", [], False, [])
         )
@@ -34,25 +33,25 @@ class CustomShareFlowTests(TestCase):
         updated = custom_share_flow.update_custom_share(
             state,
             draft,
-            "/test-tmp/logs",
-            ShareEditorResult("/test-tmp/cache", False),
+            "logs",
+            ShareEditorResult("cache", False),
         )
 
         self.assertTrue(updated)
         self.assertEqual(
-            [CustomShareValue(str(Path("/test-tmp/cache").resolve()))],
+            [CustomShareValue(str((draft.project_path / "cache").resolve()))],
             state.custom_shares,
         )
 
     def test_add_custom_share_rejects_existing_host_with_different_access_mode(
         self,
     ) -> None:
-        state = OverviewState(None, [], [CustomShareValue("/test-tmp/logs")], False)
+        state = OverviewState(None, [], [CustomShareValue("logs")], False)
         draft = _build_draft(
             AgentConfig(), ParsedArgs(False, "", "codex", [], False, [])
         )
 
-        added = custom_share_flow.add_custom_share(state, draft, "/test-tmp/logs:ro")
+        added = custom_share_flow.add_custom_share(state, draft, "logs:ro")
 
         self.assertFalse(added)
-        self.assertEqual([CustomShareValue("/test-tmp/logs")], state.custom_shares)
+        self.assertEqual([CustomShareValue("logs")], state.custom_shares)

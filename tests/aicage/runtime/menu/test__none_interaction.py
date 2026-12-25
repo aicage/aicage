@@ -1,4 +1,3 @@
-from pathlib import Path
 from unittest import TestCase, mock
 
 from dependency_injector import providers
@@ -63,7 +62,7 @@ class ConfigureRunTests(TestCase):
         )
         self.assertEqual(["extra"], context.project_cfg.agents["codex"].extensions)
         self.assertEqual(
-            [str((Path("/test-tmp/project") / "logs").resolve())],
+            [str((draft.project_path / "logs").resolve())],
             context.project_cfg.agents["codex"].shares,
         )
         self.assertEqual([], draft.agent_cfg.extensions)

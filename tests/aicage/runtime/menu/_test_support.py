@@ -1,4 +1,5 @@
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import mock
 
 from dependency_injector import providers
@@ -11,6 +12,8 @@ from aicage.config.extensions.loader import ExtensionMetadata
 from aicage.config.project_config import AgentConfig, ProjectConfig
 from aicage.config.run_config_draft import _create_run_config_draft
 from aicage.runtime.menu._containers import ApplicationContainer, ExecutionContainer
+
+_project_directory = TemporaryDirectory()
 
 
 def _build_execution_container(reporter: object) -> ExecutionContainer:
@@ -26,8 +29,10 @@ def _build_application_container(reporter: object) -> ApplicationContainer:
 def _build_draft(
     agent_cfg: AgentConfig,
     parsed: ParsedArgs,
-    project_path: Path = Path("/test-tmp/project"),
+    project_path: Path | None = None,
 ):
+    if project_path is None:
+        project_path = Path(_project_directory.name)
     return _create_run_config_draft(
         project_path,
         "codex",
@@ -39,7 +44,7 @@ def _build_draft(
 def _build_context() -> ConfigContext:
     return ConfigContext(
         store=mock.Mock(),
-        project_cfg=ProjectConfig(path="/test-tmp/project", agents={}),
+        project_cfg=ProjectConfig(path=_project_directory.name, agents={}),
         agents={
             "codex": AgentMetadata(
                 agent_path_files=[],
