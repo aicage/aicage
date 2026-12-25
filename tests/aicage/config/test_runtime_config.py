@@ -633,18 +633,10 @@ class RuntimeConfigTests(TestCase):
 
         self.assertEqual(["gh"], updated_cfg.agents["codex"].extensions)
         self.assertEqual({}, updated_cfg.agents["codex"].extension_mounts)
-        self.assertEqual(
-            default_extended_image_ref(
-                "codex",
-                "ubuntu",
-                ["gh"],
-                {"gh": self._extension("gh")},
-            ),
-            updated_cfg.agents["codex"].image_ref,
-        )
+        self.assertIsNone(updated_cfg.agents["codex"].image_ref)
         self.assertEqual(["missing"], updated_cfg.agents["claude"].extensions)
         self.assertEqual({}, updated_cfg.agents["claude"].extension_mounts)
-        self.assertEqual("aicage:claude-ubuntu", updated_cfg.agents["claude"].image_ref)
+        self.assertIsNone(updated_cfg.agents["claude"].image_ref)
 
     def test_load_run_config_does_not_persist_share_mounts_for_none_menu(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:

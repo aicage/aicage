@@ -7,10 +7,24 @@ from aicage.config.context import ConfigContext
 from aicage.config.project_config import ProjectConfig
 from aicage.constants import IMAGE_REGISTRY, IMAGE_REPOSITORY, LOCAL_IMAGE_REPOSITORY
 from aicage.paths import CUSTOM_BASES_DIR
-from aicage.registry.image_selection.extensions.refs import agent_image_ref
+from aicage.registry.image_selection.extensions.refs import (
+    agent_image_ref,
+    resolve_image_ref,
+)
 
 
 class ExtensionRefsTests(TestCase):
+    def test_resolve_image_ref_uses_base_for_empty_extensions(self) -> None:
+        context = self._context()
+        metadata = mock.Mock(spec=AgentMetadata)
+        with mock.patch(
+            "aicage.registry.image_selection.extensions.refs.agent_image_ref",
+            return_value="base",
+        ):
+            self.assertEqual(
+                "base", resolve_image_ref(metadata, "codex", "ubuntu", [], context)
+            )
+
     def test_agent_image_ref_uses_local_repo_for_custom_agent(self) -> None:
         context = self._context()
         agent_metadata = AgentMetadata(

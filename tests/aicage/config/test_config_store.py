@@ -121,7 +121,7 @@ class ConfigStoreTests(TestCase):
                     store.project_config_path(project_path).read_text()
                 )
 
-        self.assertEqual({"path": str(project_path), "agents": {"codex": {}}}, saved)
+        self.assertEqual({"path": str(project_path), "agents": {}}, saved)
 
     def test_load_project_accepts_indentless_list(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:

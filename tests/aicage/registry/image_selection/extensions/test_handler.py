@@ -54,6 +54,7 @@ class ExtensionHandlerTests(TestCase):
                 extensions={"extra": extension},
                 context=context,
             )
+            context.extensions.update(selection.extensions)
             with (
                 mock.patch(
                     "aicage.registry.image_selection.extensions.handler.write_extended_image_config"
@@ -92,6 +93,7 @@ class ExtensionHandlerTests(TestCase):
             interaction = _selection_interaction(
                 ["alpha", "zeta"],
             )
+            context.extensions.update(selection.extensions)
 
             handle_extension_selection(selection, interaction)
 
