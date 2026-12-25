@@ -226,7 +226,7 @@ class EditDraftWithTextualAppTests(TestCase):
             )
 
     def test_textual_ignores_cli_base(self) -> None:
-        parsed = ParsedArgs(False, "", "codex", [], None, [], base="alpine")
+        parsed = ParsedArgs(False, "", "codex", [], None, [], path=".", base="alpine")
         draft = _build_draft(AgentConfig(base="ubuntu"), parsed)
         result = mock.Mock()
         with mock.patch(
