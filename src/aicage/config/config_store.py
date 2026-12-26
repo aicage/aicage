@@ -28,6 +28,9 @@ class SettingsStore:
 
     @staticmethod
     def _save_yaml(path: Path, data: dict[str, Any]) -> None:
+        if not data["agents"]:
+            path.unlink(missing_ok=True)
+            return
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", encoding="utf-8") as handle:
             yaml.dump(data, handle, Dumper=_IndentedSafeDumper, sort_keys=True)
