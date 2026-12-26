@@ -78,7 +78,6 @@ def load_run_config(
     draft = _create_run_config_draft(
         project_path, agent, local_project_cfg, parsed, inherited_project_cfg
     )
-    draft.scope_config_exists = _scope_config_exists(store, project_path, agent)
     extensions = load_extensions()
     _remove_missing_extensions(agent, draft.project_cfg, extensions)
     context = ConfigContext(
@@ -179,9 +178,6 @@ def _configure_scope(
             inherited,
         )
         draft.scope = scope
-        draft.scope_config_exists = _scope_config_exists(
-            scope_context.store, scope_context.directory_path, scope_context.agent
-        )
         context = ConfigContext(
             store=scope_context.store,
             project_cfg=merge_project_configs(
@@ -230,28 +226,6 @@ def _scope_config(
         ProjectConfig(path=str(directory_path)),
     )
     return config, inherited
-
-
-def _scope_config_exists(
-    store: SettingsStore,
-    directory_path: Path,
-    agent: str,
-) -> dict[ConfigScope, bool]:
-    return {
-        ConfigScope.PROJECT: bool(
-            store.load_project(directory_path)
-            .agents.get(agent, AgentConfig())
-            .to_mapping()
-        ),
-        ConfigScope.GLOBAL: bool(
-            store.load_global().agents.get(agent, AgentConfig()).to_mapping()
-        ),
-        ConfigScope.TREE: bool(
-            store.load_tree(directory_path)
-            .agents.get(agent, AgentConfig())
-            .to_mapping()
-        ),
-    }
 
 
 def _save_scope_config(

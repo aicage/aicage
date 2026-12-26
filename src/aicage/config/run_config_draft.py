@@ -19,8 +19,8 @@ class RunConfigDraft:
     initial_base: str | None
     initial_image_ref: str | None
     initial_extensions: list[str]
+    was_loaded: bool
     scope: ConfigScope = ConfigScope.PROJECT
-    scope_config_exists: dict[ConfigScope, bool] = field(default_factory=dict)
     pending_git_mounts: set[str] = field(default_factory=set)
     pending_credential_mounts: set[str] = field(default_factory=set)
     pending_docker_socket: bool = False
@@ -101,6 +101,7 @@ def _create_run_config_draft(
 ) -> RunConfigDraft:
     inherited_cfg = inherited_project_cfg or ProjectConfig(path=project_cfg.path)
     local_agent_cfg = project_cfg.agents.get(agent)
+    was_loaded = local_agent_cfg is not None and bool(local_agent_cfg.to_mapping())
     if local_agent_cfg is not None:
         inherited_agent_cfg = inherited_cfg.agents.get(agent, AgentConfig())
         local_agent_cfg.shares = _without_inherited(
@@ -122,6 +123,7 @@ def _create_run_config_draft(
         initial_base=initial_agent_cfg.base,
         initial_image_ref=initial_agent_cfg.image_ref,
         initial_extensions=list(initial_agent_cfg.extensions),
+        was_loaded=was_loaded,
     )
 
 
