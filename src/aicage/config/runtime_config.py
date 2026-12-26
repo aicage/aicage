@@ -9,6 +9,7 @@ from aicage.config._inheritance import (
 )
 from aicage.config.agent.loader import load_agents
 from aicage.config.agent.models import AgentMetadata
+from aicage.config.base.filter import filter_bases
 from aicage.config.base.loader import load_bases
 from aicage.config.base.models import BaseMetadata
 from aicage.config.config_store import SettingsStore
@@ -24,6 +25,7 @@ from aicage.runtime.docker_args.mount_preferences import (
     apply_no_menu_mount_defaults,
 )
 from aicage.runtime.docker_args.resolve.resolver import resolve_docker_args
+from aicage.runtime.menu.default_base import resolve_default_base
 from aicage.runtime.menu.interaction import RuntimeInteraction
 from aicage.runtime.menu.scope_change import ConfigScopeChange
 
@@ -121,6 +123,7 @@ def load_run_config(
         apply_no_menu_mount_defaults(context, agent)
     mounts, env = resolve_docker_args(context, agent, parsed, working_directory)
     if parsed.menu != "none":
+        _remove_redundant_base(draft.project_cfg, inherited_project_cfg, agent, context)
         store.save_project(project_path, draft.project_cfg)
 
     return RunConfig(
@@ -191,6 +194,9 @@ def _configure_scope(
             draft, context, scope_context.agent
         )
         if not isinstance(result, ConfigScopeChange):
+            _remove_redundant_base(
+                draft.project_cfg, inherited, scope_context.agent, context
+            )
             _save_scope_config(
                 scope_context.store,
                 scope_context.directory_path,
@@ -199,6 +205,20 @@ def _configure_scope(
             )
             return
         scope = result.scope
+
+
+def _remove_redundant_base(
+    config: ProjectConfig, inherited: ProjectConfig, agent: str, context: ConfigContext
+) -> None:
+    local = config.agents.get(agent)
+    if local is None or not local.base:
+        return
+    inherited_base = inherited.agents.get(agent, AgentConfig()).base
+    if inherited_base is None:
+        bases = sorted(filter_bases(context, context.agents[agent]))
+        inherited_base = resolve_default_base(bases)
+    if local.base == inherited_base:
+        local.base = None
 
 
 def _scope_config(

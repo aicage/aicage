@@ -14,6 +14,7 @@ from aicage.config.project_config import AgentConfig, ProjectConfig, _AgentMount
 from aicage.config.run_config_draft import RunConfigDraft
 from aicage.config.runtime_config import (
     RunConfig,
+    _remove_redundant_base,
     _save_scope_config,
     _scope_config,
     configure_inherited_config,
@@ -28,6 +29,35 @@ from aicage.runtime.run_args import BindMountSpec, EnvVar
 
 
 class RuntimeConfigTests(TestCase):
+    def test_remove_redundant_base(self) -> None:
+        context = mock.Mock(spec=ConfigContext)
+        context.agents = {"codex": mock.Mock()}
+        for local, inherited, expected in (
+            ("ubuntu", None, None),
+            ("ubuntu", "ubuntu", None),
+            ("ubuntu", "debian", "ubuntu"),
+            ("debian", None, "debian"),
+        ):
+            with self.subTest(local=local, inherited=inherited):
+                config = ProjectConfig(
+                    path="/", agents={"codex": AgentConfig(base=local)}
+                )
+                parent = ProjectConfig(
+                    path="/", agents={"codex": AgentConfig(base=inherited)}
+                )
+                with (
+                    mock.patch(
+                        "aicage.config.runtime_config.filter_bases",
+                        return_value={"ubuntu", "debian"},
+                    ),
+                    mock.patch(
+                        "aicage.config.runtime_config.resolve_default_base",
+                        return_value="ubuntu",
+                    ),
+                ):
+                    _remove_redundant_base(config, parent, "codex", context)
+                self.assertEqual(expected, config.agents["codex"].base)
+
     def test_configure_inherited_config_uses_selected_path(self) -> None:
         path = Path("/test-tmp/selected").resolve()
         parsed = ParsedArgs(False, "", "codex", [], False, [], path=str(path))
