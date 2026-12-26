@@ -8,9 +8,9 @@ from aicage.runtime.run_args import EnvVar
 def resolve(
     context: ConfigContext,
     agent: str,
-    parsed: ParsedArgs | None,
+    parsed: ParsedArgs,
 ) -> ResolvedArgs:
     del context, agent
-    if parsed is None or not parsed.acp_wsl:
+    if not parsed.acp_wsl:
         return ResolvedArgs()
     return ResolvedArgs(env=[EnvVar(name=_AICAGE_ACP_WSL, value="")])

@@ -21,7 +21,9 @@ class RunConfigDraftTests(TestCase):
             path=str(path), agents={"codex": AgentConfig(extensions=["foo"])}
         )
 
-        draft = _create_run_config_draft(path, "codex", project, None, inherited)
+        draft = _create_run_config_draft(
+            path, "codex", project, _build_parsed(), inherited
+        )
 
         self.assertEqual(["bar"], draft.agent_cfg.extensions)
         self.assertEqual(["foo", "bar"], draft.effective_agent_cfg.extensions)
@@ -172,8 +174,6 @@ class RunConfigDraftTests(TestCase):
             ),
         )
         parsed = draft.parsed
-        if parsed is None:
-            self.fail("Expected parsed args to be available.")
         parsed.base = "ubuntu"
 
         draft.apply_cli_base()
@@ -185,8 +185,6 @@ class RunConfigDraftTests(TestCase):
     def test_consume_overview_prefill_clears_cli_runtime_values(self) -> None:
         draft = _build_draft(AgentConfig(), docker_args="--new", shares=["logs"])
         parsed = draft.parsed
-        if parsed is None:
-            self.fail("Expected parsed args to be available.")
         parsed.docker_socket = True
 
         draft.consume_overview_prefill()

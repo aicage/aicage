@@ -25,7 +25,7 @@ class HostAccessFlowTests(IsolatedAsyncioTestCase):
             path,
             "codex",
             ProjectConfig(path=str(path)),
-            None,
+            ParsedArgs(False, "", "codex", [], None, [], path=str(path)),
             ProjectConfig(
                 path=str(path), agents={"codex": AgentConfig(extensions=["gh"])}
             ),

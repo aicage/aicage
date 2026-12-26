@@ -25,5 +25,5 @@ class _Resolver(Protocol):
         self,
         context: ConfigContext,
         agent: str,
-        parsed: ParsedArgs | None,
+        parsed: ParsedArgs,
     ) -> ResolvedArgs: ...

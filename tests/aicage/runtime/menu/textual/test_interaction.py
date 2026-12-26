@@ -192,8 +192,6 @@ class EditDraftWithTextualAppTests(TestCase):
             )
 
         parsed = draft.parsed
-        if parsed is None:
-            self.fail("Expected parsed args to be available.")
         self.assertIsInstance(result, ConfigSelectionResult)
         assert isinstance(result, ConfigSelectionResult)
         self.assertEqual("repo:ubuntu", result.selection.image_ref)

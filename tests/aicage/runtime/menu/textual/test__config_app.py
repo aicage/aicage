@@ -37,7 +37,7 @@ class ConfigAppTests(TestCase):
                 ProjectConfig(
                     path=str(path), agents={"codex": AgentConfig(shares=[share])}
                 ),
-                None,
+                ParsedArgs(False, "", "codex", [], None, [], path=str(path)),
                 ProjectConfig(
                     path=str(path), agents={"codex": AgentConfig(shares=[share])}
                 ),

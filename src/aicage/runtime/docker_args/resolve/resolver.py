@@ -26,7 +26,7 @@ from .resolver_types import MountRequest, ResolvedArgs, _Resolver
 def resolve_docker_args(
     context: ConfigContext,
     agent: str,
-    parsed: ParsedArgs | None,
+    parsed: ParsedArgs,
     working_directory: Path,
 ) -> tuple[list[BindMountSpec], list[EnvVar]]:
     context.project_cfg.agents.setdefault(agent, AgentConfig())
@@ -49,7 +49,7 @@ def _resolve_provider(
     provider: _Resolver,
     context: ConfigContext,
     agent: str,
-    parsed: ParsedArgs | None,
+    parsed: ParsedArgs,
 ) -> ResolvedArgs:
     return provider(context, agent, parsed)
 

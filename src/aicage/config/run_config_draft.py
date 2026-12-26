@@ -14,7 +14,7 @@ class RunConfigDraft:
     agent: str
     project_cfg: ProjectConfig
     inherited_project_cfg: ProjectConfig
-    parsed: ParsedArgs | None
+    parsed: ParsedArgs
     existing_project_docker_args: str
     initial_base: str | None
     initial_image_ref: str | None
@@ -40,27 +40,27 @@ class RunConfigDraft:
             self.agent_cfg.base = selection.base
 
     def persist_docker_args(self) -> None:
-        if self.parsed is None or not self.parsed.docker_args:
+        if not self.parsed.docker_args:
             return
         if self.agent_cfg.docker_args == self.parsed.docker_args:
             return
         self.agent_cfg.docker_args = self.parsed.docker_args
 
     def apply_cli_extensions(self, agent_cfg: AgentConfig) -> None:
-        if self.parsed is None or not self.parsed.extensions:
+        if not self.parsed.extensions:
             return
         agent_cfg.extensions = list(self.parsed.extensions)
         self._reset_extension_image(agent_cfg)
 
     def apply_cli_shares(self, agent_cfg: AgentConfig) -> None:
-        if self.parsed is None or not self.parsed.shares:
+        if not self.parsed.shares:
             return
         agent_cfg.shares = merge_share_values(
             self.parsed.shares, [], self.project_path
         )[0]
 
     def apply_cli_base(self) -> None:
-        if self.parsed is None or self.parsed.base is None:
+        if self.parsed.base is None:
             return
         if self.agent_cfg.base == self.parsed.base:
             return
@@ -68,8 +68,6 @@ class RunConfigDraft:
         self.reset_extension_image()
 
     def consume_overview_prefill(self) -> None:
-        if self.parsed is None:
-            return
         self.parsed.docker_args = ""
         self.parsed.docker_socket = None
         self.parsed.shares = []
@@ -98,7 +96,7 @@ def _create_run_config_draft(
     project_path: Path,
     agent: str,
     project_cfg: ProjectConfig,
-    parsed: ParsedArgs | None,
+    parsed: ParsedArgs,
     inherited_project_cfg: ProjectConfig | None = None,
 ) -> RunConfigDraft:
     inherited_cfg = inherited_project_cfg or ProjectConfig(path=project_cfg.path)
