@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 
 from aicage.errors import AicageError
+from aicage.runtime.mounts.safety import validate_home_mount
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,8 @@ def merge_share_values(
     cwd: Path,
 ) -> tuple[list[str], list[str]]:
     cli_specs = _normalize_share_specs(cli_shares, cwd)
+    for spec in cli_specs:
+        validate_home_mount(spec.host_path)
     existing_specs = _normalize_share_specs(existing_shares, cwd)
     existing_hosts = {spec.host_path for spec in existing_specs}
     cli_hosts: set[Path] = set()

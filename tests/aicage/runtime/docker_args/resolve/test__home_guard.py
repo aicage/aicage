@@ -18,8 +18,11 @@ class HomeGuardTests(TestCase):
             ),
         ]
 
-        with self.assertRaises(AicageError) as ctx:
-            resolver._validate_home_mount_safety(mounts, home_path)
+        with (
+            mock.patch("aicage.runtime.mounts.safety.Path.home", return_value=home_path),
+            self.assertRaises(AicageError) as ctx,
+        ):
+            resolver._validate_home_mount_safety(mounts)
 
         self.assertEqual(
             "Refusing to start: this would expose your home directory to the container via "
@@ -41,8 +44,11 @@ class HomeGuardTests(TestCase):
             ),
         ]
 
-        with self.assertRaises(AicageError) as ctx:
-            resolver._validate_home_mount_safety(mounts, home_path)
+        with (
+            mock.patch("aicage.runtime.mounts.safety.Path.home", return_value=home_path),
+            self.assertRaises(AicageError) as ctx,
+        ):
+            resolver._validate_home_mount_safety(mounts)
 
         self.assertEqual(
             "Refusing to start: this would expose your home directory to the container via "
@@ -65,7 +71,8 @@ class HomeGuardTests(TestCase):
             ),
         ]
 
-        resolver._validate_home_mount_safety(mounts, home_path)
+        with mock.patch("aicage.runtime.mounts.safety.Path.home", return_value=home_path):
+            resolver._validate_home_mount_safety(mounts)
 
     @staticmethod
     def test_resolve_docker_args_uses_home_guard() -> None:
@@ -82,10 +89,6 @@ class HomeGuardTests(TestCase):
                 mock.patch(
                     "aicage.runtime.docker_args.resolve.resolver._resolver_sequence",
                     return_value=(),
-                ),
-                mock.patch(
-                    "aicage.runtime.docker_args.resolve.resolver.Path.home",
-                    return_value=home_path,
                 ),
             ):
                 context = mock.Mock()

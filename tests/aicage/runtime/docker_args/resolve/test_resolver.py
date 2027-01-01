@@ -1,5 +1,5 @@
 import tempfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from unittest import TestCase, mock
 
 from aicage.cli_types import ParsedArgs
@@ -18,23 +18,6 @@ _MODULE = "aicage.runtime.docker_args.resolve.resolver"
 
 
 class ResolverTests(TestCase):
-    @staticmethod
-    def test_validate_home_mount_safety_allows_windows_named_pipe() -> None:
-        pipe_path = Path(r"\\.\pipe\docker_engine")
-        with mock.patch(
-            f"{_MODULE}.get_active_docker_host",
-            return_value=mock.Mock(named_pipe_path=pipe_path),
-        ):
-            resolver._validate_home_mount_safety(
-                [
-                    BindMountSpec(
-                        host_path=pipe_path,
-                        container_path=PurePosixPath("/var/run/docker.sock"),
-                    )
-                ],
-                Path("/test-tmp/home"),
-            )
-
     def test_resolve_docker_args_aggregates_mounts(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir).resolve()
@@ -73,7 +56,7 @@ class ResolverTests(TestCase):
                     ),
                 ) as docker_mock,
                 mock.patch(f"{_MODULE}.shares.resolve", return_value=ResolvedArgs()),
-                mock.patch(f"{_MODULE}.Path.home", return_value=home_path),
+                mock.patch("aicage.runtime.mounts.safety.Path.home", return_value=home_path),
             ):
                 mounts, env = resolver.resolve_docker_args(
                     context, "codex", parsed, Path.cwd().resolve()
@@ -133,7 +116,7 @@ class ResolverTests(TestCase):
             mock.patch(f"{_MODULE}.git_root.resolve", return_value=ResolvedArgs()),
             mock.patch(f"{_MODULE}.docker_socket.resolve", return_value=ResolvedArgs()),
             mock.patch(f"{_MODULE}.shares.resolve", return_value=ResolvedArgs()),
-            mock.patch(f"{_MODULE}.Path.home", return_value=Path("/test-tmp/home")),
+            mock.patch("aicage.runtime.mounts.safety.Path.home", return_value=Path("/test-tmp/home")),
         ):
             resolver.resolve_docker_args(
                 context, "codex", self._build_parsed(), Path.cwd().resolve()
@@ -169,7 +152,7 @@ class ResolverTests(TestCase):
                     f"{_MODULE}.docker_socket.resolve", return_value=ResolvedArgs()
                 ),
                 mock.patch(f"{_MODULE}.shares.resolve", return_value=ResolvedArgs()),
-                mock.patch(f"{_MODULE}.Path.home", return_value=home_path),
+                mock.patch("aicage.runtime.mounts.safety.Path.home", return_value=home_path),
             ):
                 mounts, env = resolver.resolve_docker_args(
                     context, "codex", parsed, Path.cwd().resolve()
