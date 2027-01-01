@@ -222,7 +222,7 @@ class ConfigApp(
 
     @work(exclusive=True)
     async def _add_share(self) -> None:
-        result = await self._push_view(ShareEditorScreen())
+        result = await self._push_view(ShareEditorScreen(self._draft.project_path))
         if result is None or result.share is None:
             return
         if not add_custom_share(self._state, self._draft, result.share):
@@ -233,7 +233,7 @@ class ConfigApp(
     @work(exclusive=True)
     async def _edit_custom_share(self, current_value: str) -> None:
         result = await self._push_view(
-            ShareEditorScreen(current_value, allow_remove=True)
+            ShareEditorScreen(self._draft.project_path, current_value, allow_remove=True)
         )
         if result is None:
             return

@@ -1,13 +1,12 @@
 from itertools import chain
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from aicage.cli_types import ParsedArgs
 from aicage.config.context import ConfigContext
 from aicage.config.project_config import AgentConfig
-from aicage.docker.runtime import get_active_docker_host
-from aicage.errors import AicageError
 from aicage.paths import container_project_path
 from aicage.runtime.env_vars import _AICAGE_WORKSPACE
+from aicage.runtime.mounts.safety import validate_home_mount
 from aicage.runtime.run_args import BindMountSpec, EnvVar
 
 from ..resolvers import (
@@ -37,9 +36,8 @@ def resolve_docker_args(
     mount_requests = list(chain.from_iterable(item.mounts for item in resolved))
     mount_requests.append(MountRequest(host_path=working_directory))
     env = list(chain.from_iterable(item.env for item in resolved))
-    host_home = Path.home().resolve()
     mounts = map_mount_requests(mount_requests)
-    _validate_home_mount_safety(mounts, host_home)
+    _validate_home_mount_safety(mounts)
     workspace_path = container_project_path(working_directory)
     env.append(EnvVar(name=_AICAGE_WORKSPACE, value=workspace_path.as_posix()))
     return mounts, env
@@ -66,30 +64,6 @@ def _resolver_sequence() -> tuple[_Resolver, ...]:
     )
 
 
-def _validate_home_mount_safety(mounts: list[BindMountSpec], host_home: Path) -> None:
+def _validate_home_mount_safety(mounts: list[BindMountSpec]) -> None:
     for mount in mounts:
-        if _is_active_windows_docker_named_pipe_mount(mount):
-            continue
-        host_path = mount.host_path.resolve()
-        if host_path == host_home or host_path in host_home.parents:
-            raise AicageError(
-                "Refusing to start: this would expose your home directory to the container via "
-                f"{host_path}.\n"
-                "Use one of these safer options instead:\n"
-                "- Start aicage from the project repository directory. If needed, add folders and files "
-                "outside it with `--share <path>`.\n"
-                "- For multi-project setups, keep repositories under a directory such as "
-                "~/workspace and start aicage from there.",
-            )
-
-
-def _is_active_windows_docker_named_pipe_mount(mount: BindMountSpec) -> bool:
-    normalized_host_path = str(mount.host_path).replace("/", "\\").lower()
-    if not normalized_host_path.startswith("\\\\.\\pipe\\"):
-        return False
-    docker_host = get_active_docker_host()
-    return (
-        docker_host.named_pipe_path is not None
-        and mount.host_path == docker_host.named_pipe_path
-        and mount.container_path == PurePosixPath("/var/run/docker.sock")
-    )
+        validate_home_mount(mount.host_path)

@@ -5,6 +5,9 @@ from textual.binding import Binding
 from textual.containers import Container, Horizontal, Vertical
 from textual.widgets import Button, Checkbox, DirectoryTree, Header, Input, Static
 
+from aicage.errors import AicageError
+from aicage.runtime.mounts.shares import merge_share_values
+
 from .._models import ShareEditorResult
 from .._mount_value import compose_mount_value, split_mount_value
 from ._cancelable_screen import CancelableScreen
@@ -13,8 +16,9 @@ from ._cancelable_screen import CancelableScreen
 class ShareEditorScreen(CancelableScreen[ShareEditorResult | None]):
     BINDINGS = [Binding("enter", "accept", "OK"), *CancelableScreen.BINDINGS]
 
-    def __init__(self, share: str = "", allow_remove: bool = False) -> None:
+    def __init__(self, cwd: Path, share: str = "", allow_remove: bool = False) -> None:
         super().__init__()
+        self._cwd = cwd
         self._share = share
         self._allow_remove = allow_remove
         self._path_value, self._read_only = split_mount_value(share)
@@ -72,14 +76,15 @@ class ShareEditorScreen(CancelableScreen[ShareEditorResult | None]):
         if not path:
             self.dismiss(ShareEditorResult(None, False))
             return
-        self.dismiss(
-            ShareEditorResult(
-                compose_mount_value(
-                    path, self.query_one("#read_only_toggle", Checkbox).value
-                ),
-                False,
-            )
+        share = compose_mount_value(
+            path, self.query_one("#read_only_toggle", Checkbox).value
         )
+        try:
+            merge_share_values([share], [], self._cwd)
+        except AicageError as exc:
+            self.notify(str(exc), severity="error", timeout=12)
+            return
+        self.dismiss(ShareEditorResult(share, False))
 
     def on_directory_tree_directory_selected(
         self, event: DirectoryTree.DirectorySelected

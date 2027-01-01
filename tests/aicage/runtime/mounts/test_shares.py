@@ -12,6 +12,22 @@ from aicage.runtime.mounts.shares import (
 
 
 class ShareMountsTests(TestCase):
+    def test_merge_share_values_rejects_home_and_parent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            home = Path(tmp_dir).resolve() / "home"
+            home.mkdir()
+            alias = Path(tmp_dir) / "alias"
+            alias.symlink_to(home, target_is_directory=True)
+            with mock.patch("aicage.runtime.mounts.safety.Path.home", return_value=home):
+                for value in (str(home), f"{home}:ro", str(home.parent), str(alias)):
+                    with self.subTest(value=value):
+                        with self.assertRaisesRegex(AicageError, "expose your home"):
+                            merge_share_values([value], [], home)
+                self.assertEqual(
+                    [str(home / "project")],
+                    merge_share_values(["project"], [], home)[0],
+                )
+
     def test_merge_share_values_merges_cli_over_existing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             cwd = Path(tmp_dir).resolve()
