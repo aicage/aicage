@@ -40,7 +40,7 @@ def _print_effective_image_refs(
         return
     bases = load_bases()
     context = ConfigContext(store, config, load_agents(bases), bases, load_extensions())
-    print("\nEffective image references:")
+    print("\nImages:")
     for agent, agent_cfg in sorted(config.agents.items()):
         metadata = context.agents.get(agent)
         if metadata is None:
